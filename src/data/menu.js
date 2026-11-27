@@ -71,15 +71,11 @@ export const ITEMS = [
 
 // ---------- parent portal ----------
 
-export const PARENT = { name: 'Priya Sharma', phone: '+91 98765 43210' }
-
 // Children linked to this parent account.
 export const CHILDREN = [
   {
     id: 'HB-2024-0518',
     secretCode: 'KX7M2Q',
-    name: 'Aarav Sharma',
-    klass: 'Class 9-B · Roll 18',
     avatar: '🧑‍🎓',
     balance: 420,
     dailyLimit: 150,
@@ -90,17 +86,15 @@ export const CHILDREN = [
     lastSpend: 'Today · ₹32',
     transactions: [
       { id: 'a1', kind: 'out', title: 'Tea, Veg Puff', sub: 'Today · 9:12 am · Counter 2', amount: 32 },
-      { id: 'a2', kind: 'in', title: 'Wallet top-up', sub: 'Yesterday · UPI · Priya', amount: 500 },
+      { id: 'a2', kind: 'in', title: 'Wallet top-up', sub: 'Yesterday · UPI', amount: 500 },
       { id: 'a3', kind: 'out', title: 'French Fries', sub: 'Yesterday · 1:05 pm · Counter 1', amount: 69 },
       { id: 'a4', kind: 'out', title: 'Potato Samosa, Tea', sub: '15 Oct · 4:30 pm · Counter 2', amount: 27 },
-      { id: 'a5', kind: 'in', title: 'Wallet top-up', sub: '13 Oct · UPI · Priya', amount: 300 },
+      { id: 'a5', kind: 'in', title: 'Wallet top-up', sub: '13 Oct · UPI', amount: 300 },
     ],
   },
   {
     id: 'HB-2024-0732',
     secretCode: 'PD4B9T',
-    name: 'Ananya Sharma',
-    klass: 'Class 6-A · Roll 04',
     avatar: '👧',
     balance: 60,
     dailyLimit: 120,
@@ -112,7 +106,7 @@ export const CHILDREN = [
     transactions: [
       { id: 'n1', kind: 'out', title: 'Simple Pack bowl', sub: 'Today · 8:55 am · Counter 1', amount: 49 },
       { id: 'n2', kind: 'out', title: 'Watermelon juice', sub: 'Yesterday · 1:20 pm · Counter 1', amount: 69 },
-      { id: 'n3', kind: 'in', title: 'Wallet top-up', sub: '14 Oct · UPI · Priya', amount: 250 },
+      { id: 'n3', kind: 'in', title: 'Wallet top-up', sub: '14 Oct · UPI', amount: 250 },
       { id: 'n4', kind: 'out', title: 'Cake, Tea', sub: '14 Oct · 9:02 am · Counter 2', amount: 22 },
     ],
   },

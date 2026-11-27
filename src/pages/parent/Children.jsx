@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { ArrowIcon, PlusIcon, WalletIcon, CloseIcon } from '../../components/Icons.jsx'
+import { ArrowIcon, PlusIcon, WalletIcon, CloseIcon, CardIcon } from '../../components/Icons.jsx'
 
 export default function Children() {
   const { children: kids, linkChild } = useOutletContext()
@@ -29,17 +29,14 @@ export default function Children() {
       <div className="kid-grid">
         {kids.map((kid) => {
           const low = kid.balance < 100
-          const initials = kid.name.split(' ').map((n) => n[0]).join('')
           return (
             <div className="kid-card" key={kid.id}>
               <div className="kid-top">
                 <span className="kid-avatar-badge" aria-hidden="true">
-                  <span className="kid-initials">{initials}</span>
+                  <CardIcon />
                 </span>
                 <div style={{ minWidth: 0 }}>
-                  <div className="kid-name">{kid.name}</div>
-                  <div className="kid-meta">{kid.klass}</div>
-                  <div className="kid-meta mono">{kid.id}</div>
+                  <div className="kid-name mono">{kid.id}</div>
                 </div>
               </div>
 

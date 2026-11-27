@@ -19,9 +19,9 @@ export default function Limits() {
 
   return (
     <div className="page page-narrow">
-      <Link className="link-btn back" to={`/parent/${kid.id}`}>&larr; {kid.name}</Link>
+      <Link className="link-btn back" to={`/parent/${kid.id}`}>&larr; {kid.id}</Link>
       <h1 className="page-title">Spending limits</h1>
-      <p className="page-sub">The counter enforces these rules when {kid.name}&rsquo;s card is tapped.</p>
+      <p className="page-sub">The counter enforces these rules when card {kid.id} is tapped.</p>
 
       <div className="panel">
         <div className="panel-head">
@@ -70,7 +70,7 @@ export default function Limits() {
         })}
       </div>
 
-      <button className="btn block" onClick={() => say('Limits saved for ' + kid.name)}>
+      <button className="btn block" onClick={() => say('Limits saved for ' + kid.id)}>
         Save limits
       </button>
       <p className="muted" style={{ textAlign: 'center', marginTop: 10 }}>

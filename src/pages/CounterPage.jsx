@@ -74,11 +74,11 @@ export default function CounterPage() {
       return
     }
     if (child.balance < total) {
-      say(`${child.name} has only ₹${child.balance} — ₹${total - child.balance} short`)
+      say(`${child.id} has only ₹${child.balance} — ₹${total - child.balance} short`)
       return
     }
 
-    say(`₹${total} charged to ${child.name} · balance ₹${child.balance - total}`)
+    say(`₹${total} charged to ${child.id} · balance ₹${child.balance - total}`)
     setOrder({})
   }
 

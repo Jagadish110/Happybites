@@ -4,9 +4,9 @@ import { CloseIcon } from './Icons.jsx'
 /**
  * Scans a student card at the counter.
  *
- * Asks for the camera, shows the live view and watches for a QR/barcode using
- * the browser's BarcodeDetector. Browsers without it (Safari, Firefox today)
- * still get the camera plus a box to key the card number in by hand.
+ * Asks for the camera, shows the live view and watches for the card's code with
+ * the browser's BarcodeDetector, or jsQR (QR only) where there is none, as on
+ * Windows and iPhone. The card number can always be keyed in by hand.
  *
  * The camera only works on https or localhost — on a plain http LAN address
  * the browser blocks it, so we say so instead of failing silently.
@@ -63,24 +63,43 @@ export default function CardScanner({ open, amount, onClose, onScan }) {
       }
     }
 
+    // returns a function that reads the code in the current video frame, if any
+    const makeReader = async () => {
+      if ('BarcodeDetector' in window) {
+        const detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] })
+        return async (video) => (await detector.detect(video))[0]?.rawValue
+      }
+      const { default: jsQR } = await import('jsqr')
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      return async (video) => {
+        const { videoWidth: w, videoHeight: h } = video
+        if (!w) return undefined
+        canvas.width = w
+        canvas.height = h
+        ctx.drawImage(video, 0, 0)
+        return jsQR(ctx.getImageData(0, 0, w, h).data, w, h)?.data
+      }
+    }
+
     const watch = async () => {
-      if (!('BarcodeDetector' in window)) {
-        setDetail('This browser cannot read codes automatically — type the card number below.')
+      let read
+      try {
+        read = await makeReader()
+      } catch {
+        setStatus('unsupported')
+        setDetail('the code reader did not load')
         return
       }
-      const detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] })
 
       const tick = async () => {
         if (cancelled || !videoRef.current) return
         try {
-          const found = await detector.detect(videoRef.current)
-          if (found.length) {
-            const value = found[0].rawValue?.trim()
-            if (value) {
-              stop()
-              onScan(value)
-              return
-            }
+          const value = (await read(videoRef.current))?.trim()
+          if (value && !cancelled) {
+            stop()
+            onScan(value)
+            return
           }
         } catch { /* a frame that could not be read; try the next one */ }
         loopRef.current = window.setTimeout(() => requestAnimationFrame(tick), 220)

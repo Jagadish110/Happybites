@@ -18,10 +18,10 @@ export default function TopUp() {
 
   return (
     <div className="page page-narrow">
-      <Link className="link-btn back" to={`/parent/${kid.id}`}>&larr; {kid.name}</Link>
+      <Link className="link-btn back" to={`/parent/${kid.id}`}>&larr; {kid.id}</Link>
       <h1 className="page-title">Add money</h1>
       <p className="page-sub">
-        To {kid.name}&rsquo;s canteen wallet · <span className="mono">{kid.id}</span>
+        To the canteen wallet of <span className="mono">{kid.id}</span>
       </p>
 
       <div className="panel">
@@ -80,7 +80,7 @@ export default function TopUp() {
 
         <button
           className="btn block" style={{ marginTop: 14 }} disabled={value < 10}
-          onClick={() => say(`Razorpay checkout opens here — ₹${total} for ${kid.name}`)}
+          onClick={() => say(`Razorpay checkout opens here — ₹${total} for ${kid.id}`)}
         >
           Pay ₹{total}
         </button>

@@ -50,7 +50,7 @@ export default function Login({ onSignIn }) {
           <span className="muted">Lost the card? Ask the canteen.</span>
         </div>
 
-        <p className="auth-demo">Preview build: any code opens. Try <strong>KX7M2Q</strong> (Aarav) · <strong>PD4B9T</strong> (Ananya)</p>
+        <p className="auth-demo">Preview build: any code opens. Try <strong>KX7M2Q</strong> · <strong>PD4B9T</strong></p>
       </form>
     </div>
   )

@@ -1,6 +1,6 @@
 import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { CATEGORIES, getChild } from '../../data/menu.js'
-import { ArrowDownLeftIcon, UtensilsIcon, WalletIcon, SlidersIcon, ShieldIcon } from '../../components/Icons.jsx'
+import { ArrowDownLeftIcon, UtensilsIcon, WalletIcon, SlidersIcon, ShieldIcon, CardIcon } from '../../components/Icons.jsx'
 
 export default function ChildDetail() {
   const { id } = useParams()
@@ -10,7 +10,6 @@ export default function ChildDetail() {
   const left = Math.max(kid.dailyLimit - kid.spentToday, 0)
   const pct = Math.min((kid.spentToday / kid.dailyLimit) * 100, 100)
   const allowed = CATEGORIES.filter((c) => c.id !== 'all' && !kid.blocked.includes(c.id))
-  const initials = kid.name.split(' ').map((n) => n[0]).join('')
 
   return (
     <div className="page page-narrow">
@@ -20,11 +19,10 @@ export default function ChildDetail() {
         <div className="id-top">
           <div>
             <div className="id-label">Happybites canteen card</div>
-            <div className="id-name">{kid.name}</div>
-            <div className="id-meta">{kid.klass}</div>
+            <div className="id-name mono">{kid.id}</div>
           </div>
           <div className="id-avatar" aria-hidden="true">
-            <span>{initials}</span>
+            <CardIcon />
           </div>
         </div>
 
@@ -34,7 +32,6 @@ export default function ChildDetail() {
         </div>
 
         <div className="id-foot">
-          <span className="id-code">{kid.id}</span>
           <span className="id-badge-active">{kid.cardActive ? '● Card active' : '○ Card blocked'}</span>
         </div>
       </div>
@@ -50,7 +47,7 @@ export default function ChildDetail() {
         </Link>
         <button
           className="btn ghost danger inline-btn"
-          onClick={() => say(`${kid.name}'s card would be blocked at the counter`)}
+          onClick={() => say(`Card ${kid.id} would be blocked at the counter`)}
         >
           <ShieldIcon width={16} height={16} />
           <span>Block card</span>

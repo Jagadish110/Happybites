@@ -37,11 +37,11 @@ export default function ParentLayout() {
   const linkChild = (code) => {
     const child = findChildByCode(code)
     if (!child) return 'No card found with that code.'
-    if (linked.some((c) => c.id === child.id)) return `${child.name} is already linked.`
+    if (linked.some((c) => c.id === child.id)) return `${child.id} is already linked.`
     const list = [...linked, child]
     setLinked(list)
     save(list)
-    say(`${child.name} linked to your account`)
+    say(`${child.id} linked to your account`)
     return null
   }
 
@@ -77,7 +77,6 @@ export default function ParentLayout() {
               <span className="spacer" />
               <div className="who">
                 <span className="who-name">{linked.length} card{linked.length === 1 ? '' : 's'} linked</span>
-                <span className="who-phone">{linked.map((c) => c.name.split(' ')[0]).join(', ')}</span>
               </div>
               <button className="btn ghost small" onClick={signOut}>Sign out</button>
             </>
