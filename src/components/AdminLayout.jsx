@@ -76,6 +76,8 @@ export default function AdminLayout() {
         <span>Happybites admin</span>
         <span className="dot">•</span>
         <span>Menu, offers and daily counter reports</span>
+        <span className="dot">•</span>
+        <a href="/photo-credits.html">Photo credits</a>
       </footer>
 
       <div className={'toast' + (toast ? ' show' : '')}>{toast}</div>
