@@ -9,10 +9,18 @@ import { ITEMS, OFFERS } from '../data/menu.js'
 const KEY = 'hb_menu_v7'   // bump whenever the shipped menu data changes shape
 const MenuContext = createContext(null)
 
+// Dish pictures ship with the app, so a saved menu always takes the current ones.
+const withShippedIcons = (list, shipped) => {
+  const icon = new Map(shipped.map((x) => [x.id, x.icon]))
+  return list.map((x) => (icon.has(x.id) ? { ...x, icon: icon.get(x.id) } : x))
+}
+
 const load = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null')
-    if (saved?.items?.length && saved?.offers) return saved
+    if (saved?.items?.length && saved?.offers) {
+      return { items: withShippedIcons(saved.items, ITEMS), offers: withShippedIcons(saved.offers, OFFERS) }
+    }
   } catch { /* storage blocked or corrupt */ }
   return { items: ITEMS, offers: OFFERS }
 }
