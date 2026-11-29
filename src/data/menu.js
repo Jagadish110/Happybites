@@ -20,7 +20,7 @@ export const ITEMS = [
   { id: 't7', icon: '/icons/sukku_coffee.png', name: 'Sukku Coffee', price: 15, cat: 'tea', type: 'veg', emoji: '☕', art: 'coffee', artProps: { tone: '#4e2e18' } },
   { id: 't8', icon: '/icons/green_tea.jpg', name: 'Green Tea', price: 15, cat: 'tea', type: 'veg', emoji: '🍃', art: 'greentea' },
   { id: 't9', icon: '/icons/cake.jpg', name: 'Cake', price: 10, cat: 'tea', type: 'veg', emoji: '🍰', art: 'cake' },
-  { id: 't10', icon: '/icons/veg_puff.png', name: 'Veg Puff', price: 20, cat: 'tea', type: 'veg', emoji: '🥐', featured: true, art: 'puff' },
+  { id: 't10', icon: '/icons/veg_puff.jpg', name: 'Veg Puff', price: 20, cat: 'tea', type: 'veg', emoji: '🥐', featured: true, art: 'puff' },
   { id: 't11', icon: '/icons/brownie.jpg', name: 'Brownie', price: 100, cat: 'tea', type: 'veg', emoji: '🍫', art: 'brownie' },
   { id: 't12', icon: '/icons/veg_roll.jpg', name: 'Veg Roll', price: 30, cat: 'tea', type: 'veg', emoji: '🌯', art: 'roll' },
   { id: 't13', icon: '/icons/cream_bun.jpg', name: 'Cream Bun', price: 20, cat: 'tea', type: 'veg', emoji: '🥯', art: 'bun' },
@@ -145,7 +145,7 @@ export const COUNTER_TODAY = {
 export const TOP_SELLERS = [
   { id: 't1', icon: '/icons/tea.jpg', sold: 96, art: 'chai' },
   { id: 's2', icon: '/icons/french_fries.jpg', sold: 71, art: 'fries' },
-  { id: 't10', icon: '/icons/veg_puff.png', sold: 64, art: 'puff' },
+  { id: 't10', icon: '/icons/veg_puff.jpg', sold: 64, art: 'puff' },
   { id: 'j1', icon: '/icons/watermelon_juice.jpg', sold: 48, art: 'juice', artProps: { tone: '#f0565c' } },
   { id: 's11', icon: '/icons/maggie.jpg', sold: 42, art: 'noodles' },
   { id: 'b1', icon: '/icons/simple_pack.jpg', sold: 35, art: 'bowl', artProps: { level: 1 } },
