@@ -198,7 +198,6 @@ export default function CounterPage() {
         )}
         </>
         )}
-        <footer className="foot"><a href="/photo-credits.html">Photo credits</a></footer>
       </div>
 
       <OrderModal

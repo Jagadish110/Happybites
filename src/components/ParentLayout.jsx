@@ -97,8 +97,6 @@ export default function ParentLayout() {
         <span>Happybites parent portal</span>
         <span className="dot">•</span>
         <span>Support 9am – 6pm · help@happybites.in</span>
-        <span className="dot">•</span>
-        <a href="/photo-credits.html">Photo credits</a>
       </footer>
 
       <div className={'toast' + (toast ? ' show' : '')}>{toast}</div>
