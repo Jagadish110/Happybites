@@ -16,6 +16,7 @@ export const config = {
 
 if (isProd) {
   // Name every missing setting at once (names only, never values), so a host's settings page can be fixed in one go.
+  // Only APP_SECRET stops the start; without DATABASE_URL the server falls back to the built-in database.
   const missing = ['DATABASE_URL', 'ADMIN_PASSWORD', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET']
     .filter((k) => !process.env[k])
   if (config.appSecret.length < 24) {
@@ -24,7 +25,7 @@ if (isProd) {
       : 'APP_SECRET')
   }
   console.log(`Settings present: ${Object.keys(process.env).filter((k) => /^(APP_|DATABASE_|ADMIN_|RAZORPAY_|HB_)/.test(k)).sort().join(', ') || 'none'}`)
-  if (missing.some((m) => m.startsWith('APP_SECRET') || m === 'DATABASE_URL')) {
+  if (missing.some((m) => m.startsWith('APP_SECRET'))) {
     throw new Error(`Missing settings: ${missing.join(', ')}`)
   }
   if (missing.length) console.warn(`Missing settings (server still starts): ${missing.join(', ')}`)
