@@ -14,8 +14,20 @@ export const config = {
   sessionHours: 12,
 }
 
-if (isProd && config.appSecret.length < 24) {
-  throw new Error('APP_SECRET must be set to a long random string in production')
+if (isProd) {
+  // Name every missing setting at once (names only, never values), so a host's settings page can be fixed in one go.
+  const missing = ['DATABASE_URL', 'ADMIN_PASSWORD', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET']
+    .filter((k) => !process.env[k])
+  if (config.appSecret.length < 24) {
+    missing.unshift(process.env.APP_SECRET
+      ? `APP_SECRET (set, but only ${process.env.APP_SECRET.length} characters; needs 24+)`
+      : 'APP_SECRET')
+  }
+  console.log(`Settings present: ${Object.keys(process.env).filter((k) => /^(APP_|DATABASE_|ADMIN_|RAZORPAY_|HB_)/.test(k)).sort().join(', ') || 'none'}`)
+  if (missing.some((m) => m.startsWith('APP_SECRET') || m === 'DATABASE_URL')) {
+    throw new Error(`Missing settings: ${missing.join(', ')}`)
+  }
+  if (missing.length) console.warn(`Missing settings (server still starts): ${missing.join(', ')}`)
 }
 
 /**
