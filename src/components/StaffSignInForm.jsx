@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client.js'
 
 /**
- * Staff ID + PIN, checked by the server. Used by the admin page and by the
- * counter when someone tries to charge a card before signing in.
- * `role="admin"` refuses counter staff, so the owner reports stay owner-only.
+ * Checked by the server. The owner (`role="admin"`) signs in with the admin password
+ * alone; counter staff use staff ID + PIN when the counter needs a sign-in.
  */
 export default function StaffSignInForm({ role, onSignedIn, autoFocus = true }) {
   const [staffId, setStaffId] = useState('')
@@ -18,15 +17,16 @@ export default function StaffSignInForm({ role, onSignedIn, autoFocus = true }) 
     api.meta().then((m) => { setDemo(m.demo); setOpen(m.openAccess) }).catch(() => {})
   }, [])
 
-  // Testing mode: anything typed opens it, so the button is never blocked.
-  const ready = open || (staffId.trim().length >= 2 && pin.length >= 4)
+  const owner = role === 'admin'
+  // The owner always needs the password; the counter can be left open while testing.
+  const ready = owner ? pin.length > 0 : open || (staffId.trim().length >= 2 && pin.length >= 4)
 
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
     setError('')
     try {
-      const staff = await api.staff.login(staffId.trim(), pin)
+      const staff = await api.staff.login(owner ? '' : staffId.trim(), pin)
       if (role && staff.role !== role) {
         await api.staff.logout()
         setError('This area is for the owner. Use the admin sign-in.')
@@ -42,6 +42,16 @@ export default function StaffSignInForm({ role, onSignedIn, autoFocus = true }) 
 
   return (
     <form onSubmit={submit}>
+      {owner ? (
+        <label className="field">
+          <span>Admin password</span>
+          <input
+            type="password" placeholder="••••••••" autoFocus={autoFocus} autoComplete="current-password"
+            value={pin} onChange={(e) => { setPin(e.target.value); setError('') }}
+          />
+        </label>
+      ) : (
+      <>
       <label className="field">
         <span>Staff ID</span>
         <input
@@ -58,6 +68,8 @@ export default function StaffSignInForm({ role, onSignedIn, autoFocus = true }) 
           value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setError('') }}
         />
       </label>
+      </>
+      )}
 
       {error && <p className="form-error">{error}</p>}
 
@@ -65,13 +77,11 @@ export default function StaffSignInForm({ role, onSignedIn, autoFocus = true }) 
         {busy ? 'Checking…' : 'Sign in'}
       </button>
 
-      {open ? (
+      {!owner && (open ? (
         <p className="auth-demo">Test mode: type anything, or nothing, and it opens.</p>
       ) : demo && (
-        <p className="auth-demo">
-          Demo PINs — counter <strong>CNT-01 / 1234</strong> · owner <strong>ADMIN / 4321</strong>
-        </p>
-      )}
+        <p className="auth-demo">Demo PIN — counter <strong>CNT-01 / 1234</strong></p>
+      ))}
     </form>
   )
 }

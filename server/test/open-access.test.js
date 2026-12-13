@@ -1,4 +1,4 @@
-// Testing mode: no staff sign-in at the counter, and any admin or parent login opens.
+// Testing mode: no sign-in at the counter and any parent code opens; the owner still needs the password.
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -60,15 +60,16 @@ test('the safety rules still apply with no sign-in: prices, parent blocks and ba
   assert.equal(poor.body.error, 'insufficient_balance')
 })
 
-test('any admin ID and PIN opens the owner area, even blank', async () => {
-  for (const creds of [{ staffId: 'whoever', pin: '0000' }, { staffId: '', pin: '' }, {}]) {
-    const r = await call('/staff/login', { method: 'POST', body: creds })
-    assert.equal(r.status, 200, JSON.stringify(creds))
-    assert.equal(r.body.staff.role, 'admin')
-    assert.equal((await call('/admin/summary', { token: r.body.token })).status, 200)
+test('the owner area always needs the admin password, even in open access', async () => {
+  assert.equal((await call('/admin/summary')).status, 401, 'no session, no owner pages')
+  assert.equal((await call('/admin/items/t1', { method: 'PUT', body: { price: 12 } })).status, 401)
+  for (const creds of [{ password: 'wrong' }, { password: '' }, {}, { staffId: 'whoever', pin: '0000' }]) {
+    assert.equal((await call('/staff/login', { method: 'POST', body: creds })).status, 401, JSON.stringify(creds))
   }
-  assert.equal((await call('/admin/summary')).status, 200, 'owner pages load with no session at all')
-  assert.equal((await call('/admin/items/t1', { method: 'PUT', body: { price: 12 } })).status, 200)
+  const r = await call('/staff/login', { method: 'POST', body: { password: '4321' } })
+  assert.equal(r.status, 200)
+  assert.equal(r.body.staff.role, 'admin')
+  assert.equal((await call('/admin/summary', { token: r.body.token })).status, 200)
 })
 
 test('any parent code opens the portal; a real card code still opens just that child', async () => {

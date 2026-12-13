@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isProd } from './config.js'
-import { hashPin, keyed } from './security.js'
+import { hashPin, keyed, verifyPin } from './security.js'
 
 // Postgres sends 64-bit integers and NUMERIC as strings; amounts here are paise and
 // fit easily in a JS number. Dates go back to the ISO strings the code compares.
@@ -227,13 +227,23 @@ const wantDemo = () => (process.env.HB_SEED_DEMO ? process.env.HB_SEED_DEMO === 
 async function seedStaff(t) {
   if ((await t.one('SELECT COUNT(*) AS n FROM staff')).n) return
   const counterPin = process.env.COUNTER_PIN || (isProd ? '' : '1234')
-  const adminPin = process.env.ADMIN_PIN || (isProd ? '' : '4321')
+  const adminPin = process.env.ADMIN_PASSWORD || process.env.ADMIN_PIN || (isProd ? '' : '4321')
   if (!counterPin || !adminPin) {
     throw new Error('Set COUNTER_PIN and ADMIN_PIN before the first production start')
   }
   const add = 'INSERT INTO staff (id, name, role, counter, pin) VALUES ($1,$2,$3,$4,$5)'
   await t.run(add, ['CNT-01', 'Lakshmi R.', 'counter', 'Counter 1', hashPin(counterPin)])
   await t.run(add, ['ADMIN', 'Owner', 'admin', '', hashPin(adminPin)])
+}
+
+// Changing ADMIN_PASSWORD and restarting changes the owner's password; the old one stops working.
+async function syncAdminPassword(t) {
+  const want = process.env.ADMIN_PASSWORD || process.env.ADMIN_PIN
+  if (!want) return
+  const owner = await t.one("SELECT id, pin FROM staff WHERE role = 'admin' ORDER BY id LIMIT 1")
+  if (owner && !verifyPin(want, owner.pin)) {
+    await t.run('UPDATE staff SET pin = $1 WHERE id = $2', [hashPin(want), owner.id])
+  }
 }
 
 async function seedStudents(t) {
@@ -305,6 +315,7 @@ async function init() {
     await t.one('SELECT pg_advisory_xact_lock(7230518)')
     await t.exec(SCHEMA)
     await seedStaff(t)
+    await syncAdminPassword(t)
     await seedStudents(t)
     await seedMenu(t)
     await syncSeedIcons(t)

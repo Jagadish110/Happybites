@@ -48,7 +48,7 @@ export const requireParent = handled(async (req, _res, next) => {
 })
 
 export const requireStaff = (...roles) => handled(async (req, _res, next) => {
-  if (openAccess()) {
+  if (openAccess() && roles.includes('counter')) {
     // Testing: nobody has to sign in. A real session is still recognised if one was sent.
     let staff = null
     let hash = ''
@@ -57,7 +57,7 @@ export const requireStaff = (...roles) => handled(async (req, _res, next) => {
       hash = s.token_hash
       staff = await db.one('SELECT id, name, role, counter FROM staff WHERE id = $1', [s.subject])
     } catch { /* no session: that is fine in open access */ }
-    req.staff = staff || { id: 'OPEN', name: 'Counter', role: 'admin', counter: 'Counter 1' }
+    req.staff = staff || { id: 'OPEN', name: 'Counter', role: 'counter', counter: 'Counter 1' }
     req.session = { hash }
     return next()
   }

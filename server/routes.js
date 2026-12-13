@@ -208,20 +208,17 @@ export const razorpayWebhook = wrap(async (req, res) => {
 
 // ---- staff: counter and admin sign-in --------------------------------------
 api.post('/staff/login', async (req, res) => {
-  // Open access (testing): any ID and PIN, even blank, opens the owner area.
-  if (openAccess()) {
-    const owner = await db.one("SELECT * FROM staff WHERE role = 'admin' ORDER BY id LIMIT 1")
-    const token = await issueSession('staff', owner.id)
-    return res.json({ token, staff: { id: owner.id, name: owner.name, role: owner.role, counter: owner.counter } })
-  }
-
+  // The owner signs in with the admin password alone (no staff ID); counter staff use ID + PIN.
+  // Open access never opens the owner area.
   const staffId = text(req.body?.staffId, 20).toUpperCase()
-  const pin = text(req.body?.pin, 12)
-  if (!throttle(`staff-login:${req.ip}:${staffId}`, 8, FIFTEEN_MIN)) throw tooMany()
+  const pin = text(req.body?.pin ?? req.body?.password, 64)
+  if (!throttle(`staff-login:${req.ip}:${staffId || 'owner'}`, 8, FIFTEEN_MIN)) throw tooMany()
 
-  const row = await db.one('SELECT * FROM staff WHERE id = $1', [staffId])
+  const row = staffId
+    ? await db.one('SELECT * FROM staff WHERE id = $1', [staffId])
+    : await db.one("SELECT * FROM staff WHERE role = 'admin' ORDER BY id LIMIT 1")
   const ok = row ? verifyPin(pin, row.pin) : (verifyPin(pin, DUMMY_PIN), false)
-  if (!ok) throw new HttpError(401, 'invalid_credentials', 'Wrong staff ID or PIN')
+  if (!ok) throw new HttpError(401, 'invalid_credentials', staffId ? 'Wrong staff ID or PIN' : 'Wrong password')
 
   const token = await issueSession('staff', row.id)
   res.json({ token, staff: { id: row.id, name: row.name, role: row.role, counter: row.counter } })

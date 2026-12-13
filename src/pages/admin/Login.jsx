@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ShieldIcon } from '../../components/Icons.jsx'
 import StaffSignInForm from '../../components/StaffSignInForm.jsx'
 
-/** Owner sign-in. The server checks the PIN; counter staff cannot get in here. */
+/** Owner sign-in with the admin password, checked by the server. */
 export default function AdminLogin({ onSignIn }) {
   return (
     <div className="page auth-page">
@@ -17,7 +17,7 @@ export default function AdminLogin({ onSignIn }) {
 
         <div className="auth-row">
           <Link className="link-btn" to="/">&larr; Back to counter</Link>
-          <span className="muted">Forgot PIN? Ask the owner.</span>
+          <span className="muted">Forgot the password? Ask the owner.</span>
         </div>
       </div>
     </div>
