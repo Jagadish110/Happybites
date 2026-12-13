@@ -11,7 +11,7 @@ import { CloseIcon } from './Icons.jsx'
  * The camera only works on https or localhost — on a plain http LAN address
  * the browser blocks it, so we say so instead of failing silently.
  */
-export default function CardScanner({ open, amount, onClose, onScan }) {
+export default function CardScanner({ open, amount, onClose, onScan, onTimeout, seconds = 30 }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const loopRef = useRef(0)
@@ -19,6 +19,9 @@ export default function CardScanner({ open, amount, onClose, onScan }) {
   const [status, setStatus] = useState('starting')   // starting | live | denied | insecure | unsupported
   const [detail, setDetail] = useState('')
   const [manual, setManual] = useState('')
+  const [left, setLeft] = useState(seconds)
+  const timeoutRef = useRef(onTimeout)
+  timeoutRef.current = onTimeout
 
   const stop = useCallback(() => {
     cancelAnimationFrame(loopRef.current)
@@ -121,6 +124,23 @@ export default function CardScanner({ open, amount, onClose, onScan }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
+  // No card within the time limit: stop the camera and let the counter start a fresh order.
+  useEffect(() => {
+    if (!open) return undefined
+    const tick = window.setInterval(() => setLeft((s) => s - 1), 1000)
+    return () => {
+      window.clearInterval(tick)
+      setLeft(seconds)
+    }
+  }, [open, seconds])
+
+  useEffect(() => {
+    if (open && left <= 0) {
+      stop()
+      timeoutRef.current?.()
+    }
+  }, [open, left, stop])
+
   if (!open) return null
 
   const submitManual = (e) => {
@@ -139,6 +159,7 @@ export default function CardScanner({ open, amount, onClose, onScan }) {
       <div className="order-modal scanner">
         <div className="modal-head">
           <h2>Scan student card</h2>
+          <span className={'scan-timer' + (left <= 10 ? ' low' : '')} aria-live="polite">{Math.max(left, 0)}s</span>
           <button className="modal-close" onClick={onClose} aria-label="Close scanner">
             <CloseIcon />
           </button>
@@ -177,7 +198,7 @@ export default function CardScanner({ open, amount, onClose, onScan }) {
           <form className="scan-manual" onSubmit={submitManual}>
             <input
               type="text" placeholder="Student ID, e.g. HB-2024-0518"
-              value={manual} onChange={(e) => setManual(e.target.value)}
+              value={manual} onChange={(e) => { setManual(e.target.value); setLeft(seconds) }}
             />
             <button className="btn" type="submit" disabled={manual.trim().length < 4}>
               Charge ₹{amount}

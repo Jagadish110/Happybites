@@ -293,6 +293,11 @@ export default function CounterPage() {
         amount={total}
         onClose={() => setScanning(false)}
         onScan={onScanned}
+        onTimeout={() => {
+          setScanning(false)
+          setOrder({})
+          say('No card scanned in 30 seconds. Order cleared, start a fresh one.')
+        }}
       />
 
       <StaffSignInDialog
