@@ -300,11 +300,14 @@ async function seedMenu(t) {
 async function syncSeedIcons(t) {
   const seedFile = path.join(path.dirname(fileURLToPath(import.meta.url)), 'menu-seed.json')
   const { items, offers } = JSON.parse(fs.readFileSync(seedFile, 'utf8'))
-  for (const i of items) {
-    if (i.icon) await t.run('UPDATE menu_items SET icon = $1 WHERE id = $2 AND icon IS DISTINCT FROM $1', [i.icon, i.id])
-  }
-  for (const o of offers) {
-    if (o.icon) await t.run('UPDATE offers SET icon = $1 WHERE id = $2 AND icon IS DISTINCT FROM $1', [o.icon, o.id])
+  // One statement per table, not one per dish: on a far-away database each round trip costs time at start-up.
+  const pairs = (list) => JSON.stringify(list.filter((x) => x.icon).map(({ id, icon }) => ({ id, icon })))
+  for (const [table, list] of [['menu_items', items], ['offers', offers]]) {
+    await t.run(
+      `UPDATE ${table} AS m SET icon = v.icon FROM jsonb_to_recordset($1::jsonb) AS v(id text, icon text)
+       WHERE m.id = v.id AND m.icon IS DISTINCT FROM v.icon`,
+      [pairs(list)]
+    )
   }
 }
 
