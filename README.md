@@ -4,7 +4,9 @@ A prepaid canteen wallet. Parents top up their child's card with Razorpay; at th
 counter staff scan the card and the wallet is charged; the owner watches the money
 in the admin portal.
 
-React + Vite on the front, a small Node server (Express + SQLite) behind it.
+React + Vite on the front, a small Node server (Express + Postgres) behind it. In production
+the database is Supabase; in development a local Postgres (PGlite) runs inside Node, so no
+account is needed to work on it.
 
 ## Run it
 
@@ -23,7 +25,8 @@ can be tried before any Razorpay account exists.
 | `npm run dev:all` | website + API together |
 | `npm run server` | API only |
 | `npm run build` then `npm start` | one server hosting the built site and the API |
-| `npm run test:server` | the payment and wallet tests |
+| `npm run test:server` | the payment and wallet tests (local PGlite) |
+| `DATABASE_URL=postgres://… npm run test:server` | the same tests against a real Postgres. Use an empty throwaway database, never the live one |
 
 ## The three sides
 
@@ -123,13 +126,32 @@ It is safe by construction:
 
 - **Use HTTPS.** Browsers only allow the camera on `https` or `localhost`.
 - Set `NODE_ENV=production`, a long random `APP_SECRET`, `COUNTER_PIN` and `ADMIN_PIN`.
-- Back up `server/data/happybites.db` (it is the ledger). It is git-ignored.
+- Set `DATABASE_URL` to the Supabase database (see "Database: Supabase"). Supabase Pro
+  takes daily backups; the local `server/data/` folder is only for development and is git-ignored.
 - Dish photos are stored in the database and sent with the menu, which is fine for a
   canteen-sized menu. If it grows to hundreds of photos, move them to files.
 - Students are demo data. A production import (name, class, student ID, secret code)
   and printed cards with the QR are still to do.
 - Not built yet: refunds, receipts / SMS, Razorpay payouts reconciliation reports,
   card re-issue when a secret code is lost.
+
+## Database: Supabase
+
+All the data (students, wallets, the ledger, the menu, sessions) is in Postgres.
+
+- **Development:** leave `DATABASE_URL` empty. The server starts a local Postgres (PGlite)
+  that keeps its files in `server/data/pglite` (`HB_DB` changes the folder; `:memory:` keeps
+  nothing). The startup log says which database is in use.
+- **Production:** create a Supabase project (region **Mumbai, ap-south-1**), open
+  **Connect**, copy the **Transaction pooler** connection string (port 6543), put your
+  database password in it and set it as `DATABASE_URL`. On first start the server creates
+  the tables and the first-run data itself; there is nothing to run by hand.
+- The browser never talks to Supabase. Only the server does, with the database password,
+  and every table has row level security switched on with no policies, so Supabase's
+  public API keys can read nothing.
+- Money safety: a counter charge locks that student's row (`SELECT … FOR UPDATE`) for the
+  balance and limit checks and the debit, so two counters scanning the same card at once
+  can never overspend it (`server/test/concurrency.test.js` fires 30 charges at once).
 
 ## The menu
 
@@ -143,7 +165,8 @@ were made at.
 ## Layout
 
 ```
-server/            Express API, SQLite ledger, Razorpay, tests
+server/            Express API, Postgres ledger, Razorpay, tests
+  db.js            Postgres connection (Supabase or local PGlite), tables, first-run data
   wallet.js        top-ups and charges (all the money rules)
   razorpay.js      orders and signature checks
   menu.js          dishes, offers and server-side order pricing

@@ -6,7 +6,6 @@ export const isProd = process.env.NODE_ENV === 'production'
 
 export const config = {
   port: Number(process.env.API_PORT) || Number(process.env.PORT) || 8787,
-  dbFile: process.env.HB_DB || 'server/data/happybites.db',
   appSecret: process.env.APP_SECRET || (isProd ? '' : 'dev-only-secret-change-me'),
   topupMin: 10,
   topupMax: Number(process.env.TOPUP_MAX) || 10000,

@@ -66,7 +66,7 @@ async function call(path, { method = 'GET', body, token, raw, headers = {} } = {
 
 const AARAV = 'HB-2024-0518'
 const ANANYA = 'HB-2024-0732'
-const bal = (id) => db.prepare('SELECT balance_paise FROM students WHERE id = ?').get(id).balance_paise / 100
+const bal = async (id) => (await db.one('SELECT balance_paise FROM students WHERE id = $1', [id])).balance_paise / 100
 const dish = (id, qty = 1, extra = {}) => ({ id, qty, ...extra })
 const tea = (qty) => dish('t1', qty)
 const topup = (amount, studentId = AARAV) =>
@@ -110,22 +110,22 @@ test('a valid payment signature credits the wallet exactly once', async () => {
     razorpay_signature: sign('fake_key_secret', `${orderId}|${paymentId}`),
   }
 
-  const before = bal(AARAV)
+  const before = (await bal(AARAV))
   const first = await call('/parent/topup/verify', { method: 'POST', token: parent, body })
   assert.equal(first.status, 200)
   assert.equal(first.body.credited, true)
-  assert.equal(bal(AARAV), before + 300)
+  assert.equal((await bal(AARAV)), before + 300)
 
   const again = await call('/parent/topup/verify', { method: 'POST', token: parent, body })
   assert.equal(again.status, 200)
   assert.equal(again.body.credited, false)
-  assert.equal(bal(AARAV), before + 300, 'a repeated callback must not credit twice')
+  assert.equal((await bal(AARAV)), before + 300, 'a repeated callback must not credit twice')
 })
 
 test('a forged or mismatched signature adds nothing', async () => {
   const a = (await topup(200)).body.orderId
   const b = (await topup(200)).body.orderId
-  const before = bal(AARAV)
+  const before = (await bal(AARAV))
   const verify = (body) => call('/parent/topup/verify', { method: 'POST', token: parent, body })
 
   const forged = await verify({ razorpay_order_id: a, razorpay_payment_id: 'pay_FAKE', razorpay_signature: 'deadbeef' })
@@ -140,7 +140,7 @@ test('a forged or mismatched signature adds nothing', async () => {
 
   const missing = await verify({ razorpay_order_id: 'order_NOPE', razorpay_payment_id: 'pay_Z', razorpay_signature: 'x' })
   assert.equal(missing.status, 404)
-  assert.equal(bal(AARAV), before)
+  assert.equal((await bal(AARAV)), before)
 })
 
 test('the webhook credits a payment the browser never reported, and only once', async () => {
@@ -152,16 +152,16 @@ test('the webhook credits a payment the browser never reported, and only once', 
   const hook = (sig) => call('/razorpay/webhook', {
     method: 'POST', raw: payload, headers: { 'content-type': 'application/json', 'x-razorpay-signature': sig },
   })
-  const before = bal(AARAV)
+  const before = (await bal(AARAV))
 
   assert.equal((await hook('nope')).status, 400)
-  assert.equal(bal(AARAV), before, 'an unsigned webhook must be ignored')
+  assert.equal((await bal(AARAV)), before, 'an unsigned webhook must be ignored')
 
   assert.equal((await hook(sign('fake_hook_secret', payload))).status, 200)
-  assert.equal(bal(AARAV), before + 400)
+  assert.equal((await bal(AARAV)), before + 400)
 
   assert.equal((await hook(sign('fake_hook_secret', payload))).status, 200)
-  assert.equal(bal(AARAV), before + 400, 'a retried webhook must not credit twice')
+  assert.equal((await bal(AARAV)), before + 400, 'a retried webhook must not credit twice')
 
   // the browser callback arriving after the webhook is also a no-op
   const late = await call('/parent/topup/verify', {
@@ -172,7 +172,7 @@ test('the webhook credits a payment the browser never reported, and only once', 
     },
   })
   assert.equal(late.body.credited, false)
-  assert.equal(bal(AARAV), before + 400)
+  assert.equal((await bal(AARAV)), before + 400)
 })
 
 test('a webhook whose amount differs from our order credits nothing', async () => {
@@ -181,12 +181,12 @@ test('a webhook whose amount differs from our order credits nothing', async () =
     event: 'payment.captured',
     payload: { payment: { entity: { id: 'pay_LIAR', order_id: orderId, amount: 999900 } } },
   })
-  const before = bal(AARAV)
+  const before = (await bal(AARAV))
   await call('/razorpay/webhook', {
     method: 'POST', raw: payload,
     headers: { 'content-type': 'application/json', 'x-razorpay-signature': sign('fake_hook_secret', payload) },
   })
-  assert.equal(bal(AARAV), before)
+  assert.equal((await bal(AARAV)), before)
 })
 
 test('staff sign in; a wrong PIN is refused; roles are enforced', async () => {
@@ -204,7 +204,7 @@ test('staff sign in; a wrong PIN is refused; roles are enforced', async () => {
 const charge = (body) => call('/charge', { method: 'POST', token: counter, body })
 
 test('charging a card takes exactly the total off the wallet, and a retry does not charge twice', async () => {
-  const before = bal(AARAV)
+  const before = (await bal(AARAV))
   const order = { cardId: AARAV, items: [tea(2)], total: 24, idempotencyKey: 'charge-key-0001' }
 
   const first = await charge(order)
@@ -214,14 +214,14 @@ test('charging a card takes exactly the total off the wallet, and a retry does n
   const retry = await charge(order)
   assert.equal(retry.status, 200)
   assert.equal(retry.body.replayed, true)
-  assert.equal(bal(AARAV), before - 24, 'a retried request must not charge twice')
+  assert.equal((await bal(AARAV)), before - 24, 'a retried request must not charge twice')
 
   const clash = await charge({ ...order, items: [tea(3)], total: 36 })
   assert.equal(clash.status, 409)
 })
 
 test('malformed orders are refused and charge nothing', async () => {
-  const before = bal(AARAV)
+  const before = (await bal(AARAV))
   const key = (n) => `bad-order-key-${n}`
   const cases = [
     { items: [{ id: 't1', qty: -1 }], total: -12, idempotencyKey: key(1) },
@@ -236,11 +236,11 @@ test('malformed orders are refused and charge nothing', async () => {
   }
   const unknown = await charge({ cardId: 'HB-0000-0000', items: [tea(1)], total: 12, idempotencyKey: key(5) })
   assert.equal(unknown.status, 404)
-  assert.equal(bal(AARAV), before)
+  assert.equal((await bal(AARAV)), before)
 })
 
 test('the server prices the order itself: a tampered price or category changes nothing', async () => {
-  const before = bal(AARAV)
+  const before = (await bal(AARAV))
 
   // the browser claims Tea costs 1 rupee
   const cheap = await charge({
@@ -249,7 +249,7 @@ test('the server prices the order itself: a tampered price or category changes n
   assert.equal(cheap.status, 409)
   assert.equal(cheap.body.error, 'price_changed')
   assert.equal(cheap.body.serverTotal, 24)
-  assert.equal(bal(AARAV), before, 'nothing may be charged for a mismatched total')
+  assert.equal((await bal(AARAV)), before, 'nothing may be charged for a mismatched total')
 
   // even with the right total, a made-up category cannot dodge a block set by the parent
   const fries = await charge({
@@ -269,7 +269,7 @@ test('the parent rules are enforced at the counter', async () => {
   assert.equal(poor.status, 402)
   assert.equal(poor.body.error, 'insufficient_balance')
   assert.equal(poor.body.short, 9)
-  assert.equal(bal(ANANYA), 60)
+  assert.equal((await bal(ANANYA)), 60)
 
   // Aarav has a per-order cap of 90 and a brownie is 100
   const big = await charge({ cardId: AARAV, items: [dish('t11')], total: 100, idempotencyKey: 'rule-key-0003' })
@@ -323,20 +323,20 @@ test('the menu is public to read, owner-only to change', async () => {
 
 test('a price the owner changes applies to the very next charge, and history keeps the old price', async () => {
   const put = (path, body) => call(`/admin/items/${path}`, { method: 'PUT', token: admin, body })
-  const oldSale = db.prepare("SELECT items FROM purchases WHERE client_ref = 'charge-key-0001'").get()
+  const oldSale = await db.one("SELECT items FROM purchases WHERE client_ref = 'charge-key-0001'")
 
   assert.equal((await put('t1', { price: 14 })).status, 200)
   const stale = await charge({ cardId: AARAV, items: [tea(1)], total: 12, idempotencyKey: 'price-key-0001' })
   assert.equal(stale.status, 409, 'a counter still showing the old price is told to refresh')
   assert.equal(stale.body.serverTotal, 14)
 
-  const before = bal(AARAV)
+  const before = (await bal(AARAV))
   const fresh = await charge({ cardId: AARAV, items: [tea(1)], total: 14, idempotencyKey: 'price-key-0002' })
   assert.equal(fresh.status, 200)
-  assert.equal(bal(AARAV), before - 14)
+  assert.equal((await bal(AARAV)), before - 14)
 
-  const kept = JSON.parse(db.prepare("SELECT items FROM purchases WHERE client_ref = 'charge-key-0001'").get().items)[0].price
-  assert.equal(kept, JSON.parse(oldSale.items)[0].price, 'an earlier sale keeps the price it was made at')
+  const kept = (await db.one("SELECT items FROM purchases WHERE client_ref = 'charge-key-0001'")).items[0].price
+  assert.equal(kept, oldSale.items[0].price, 'an earlier sale keeps the price it was made at')
   assert.equal(kept, 12)
 
   assert.equal((await put('t1', { price: 12 })).status, 200)
@@ -390,18 +390,18 @@ test('the owner can add a dish and an offer, with sensible validation', async ()
 
 test('the ledger always adds up to the balance, and the owner report matches it', async () => {
   for (const id of [AARAV, ANANYA]) {
-    const rows = db.prepare('SELECT kind, amount_paise FROM wallet_ledger WHERE student_id = ?').all(id)
+    const rows = await db.all('SELECT kind, amount_paise FROM wallet_ledger WHERE student_id = $1', [id])
     const net = rows.reduce((n, r) => n + (r.kind === 'purchase' ? -r.amount_paise : r.amount_paise), 0)
-    assert.equal(net, bal(id) * 100, `ledger for ${id}`)
+    assert.equal(net, (await bal(id)) * 100, `ledger for ${id}`)
   }
 
   const s = (await call('/admin/summary', { token: admin })).body
-  const purchases = db.prepare('SELECT COUNT(*) AS n, SUM(total_paise) AS paise FROM purchases').get()
+  const purchases = await db.one('SELECT COUNT(*) AS n, SUM(total_paise) AS paise FROM purchases')
   assert.equal(s.today.orders, purchases.n)
   assert.equal(s.today.revenue, purchases.paise / 100)
   assert.equal(s.wallet.collected, 700, 'only the two settled payments (300 + 400) were collected via Razorpay')
   assert.equal(s.wallet.spent, purchases.paise / 100)
-  assert.equal(s.wallet.outstanding, bal(AARAV) + bal(ANANYA))
+  assert.equal(s.wallet.outstanding, (await bal(AARAV)) + (await bal(ANANYA)))
   const sold = s.topSellers.map((t) => t.sold)
   assert.deepEqual(sold, [...sold].sort((a, b) => b - a), 'best sellers are listed most-sold first')
   assert.equal(s.topSellers[0].name, 'Veg Puff', 'six puffs were sold in the rules test')

@@ -43,7 +43,7 @@ test('anyone at the counter can charge a card with no sign-in', async () => {
   })
   assert.equal(r.status, 200)
   assert.equal(r.body.student.balance, 408)
-  assert.equal(db.prepare("SELECT staff_id FROM purchases WHERE client_ref = 'open-key-0001'").get().staff_id, 'OPEN')
+  assert.equal((await db.one("SELECT staff_id FROM purchases WHERE client_ref = 'open-key-0001'")).staff_id, 'OPEN')
 })
 
 test('the safety rules still apply with no sign-in: prices, parent blocks and balance', async () => {

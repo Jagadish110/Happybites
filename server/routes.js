@@ -16,10 +16,17 @@ import {
 
 export const api = express.Router()
 
+// Every handler talks to the database asynchronously. Express 4 does not catch a
+// rejected promise, so each handler's errors are passed on to the error handler here.
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
+for (const method of ['get', 'post', 'put', 'delete']) {
+  const register = api[method].bind(api)
+  api[method] = (route, ...handlers) => register(route, ...handlers.flat().map(wrap))
+}
+
 const FIFTEEN_MIN = 15 * 60 * 1000
 const DUMMY_PIN = hashPin('not-a-real-pin')           // so unknown staff IDs cost the same time as wrong PINs
 const text = (v, max = 80) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
 const tooMany = () => new HttpError(429, 'too_many_attempts', 'Too many tries. Wait a few minutes and try again.')
 
 api.get('/meta', (_req, res) => {
@@ -34,53 +41,55 @@ api.get('/meta', (_req, res) => {
 })
 
 // ---- parent: card code is the login --------------------------------------
-function studentByCode(raw) {
+const views = (rows) => Promise.all(rows.map(studentView))
+const byCodeHash = (code) => db.one('SELECT * FROM students WHERE code_hash = $1', [keyed(code)])
+
+async function studentByCode(raw) {
   const code = text(raw, 12).toUpperCase()
-  const row = code.length >= 4 ? db.prepare('SELECT * FROM students WHERE code_hash = ?').get(keyed(code)) : null
+  const row = code.length >= 4 ? await byCodeHash(code) : null
   if (!row) throw new HttpError(404, 'card_not_found', 'No card found with that code. Check the back of the card.')
   return row
 }
 
-api.post('/parent/login', (req, res) => {
+api.post('/parent/login', async (req, res) => {
   // Open access (testing): whatever is typed opens the portal. A real card code still
   // opens just that child; anything else opens the first few children in the system.
   if (openAccess()) {
     const code = text(req.body?.code, 12).toUpperCase()
-    const match = code.length >= 4 ? db.prepare('SELECT * FROM students WHERE code_hash = ?').get(keyed(code)) : null
-    const rows = match ? [match] : db.prepare('SELECT * FROM students ORDER BY id LIMIT 10').all()
+    const match = code.length >= 4 ? await byCodeHash(code) : null
+    const rows = match ? [match] : await db.all('SELECT * FROM students ORDER BY id LIMIT 10')
     if (!rows.length) throw new HttpError(404, 'card_not_found', 'There are no students in the system yet')
-    const token = issueSession('parent', '', rows.map((r) => r.id))
-    return res.json({ token, students: rows.map(studentView) })
+    const token = await issueSession('parent', '', rows.map((r) => r.id))
+    return res.json({ token, students: await views(rows) })
   }
 
   if (!throttle(`parent-login:${req.ip}`, 12, FIFTEEN_MIN)) throw tooMany()
-  const row = studentByCode(req.body?.code)
-  const token = issueSession('parent', '', [row.id])
-  res.json({ token, students: [studentView(row)] })
+  const row = await studentByCode(req.body?.code)
+  const token = await issueSession('parent', '', [row.id])
+  res.json({ token, students: [await studentView(row)] })
 })
 
-api.post('/parent/link', requireParent, (req, res) => {
+api.post('/parent/link', requireParent, async (req, res) => {
   if (!throttle(`parent-link:${req.ip}`, 12, FIFTEEN_MIN)) throw tooMany()
-  const row = studentByCode(req.body?.code)
+  const row = await studentByCode(req.body?.code)
   if (req.session.studentIds.includes(row.id)) {
     throw new HttpError(409, 'already_linked', `${row.id} is already linked.`)
   }
-  linkStudent(req.session.hash, row.id)
-  res.json({ student: studentView(row) })
+  await linkStudent(req.session.hash, row.id)
+  res.json({ student: await studentView(row) })
 })
 
-api.get('/parent/students', requireParent, (req, res) => {
-  res.json({
-    students: req.session.studentIds.map(getStudent).filter(Boolean).map(studentView),
-  })
+api.get('/parent/students', requireParent, async (req, res) => {
+  const rows = await Promise.all(req.session.studentIds.map((id) => getStudent(id)))
+  res.json({ students: await views(rows.filter(Boolean)) })
 })
 
-api.post('/parent/logout', requireParent, (req, res) => {
-  endSession(req.session.hash)
+api.post('/parent/logout', requireParent, async (req, res) => {
+  await endSession(req.session.hash)
   res.json({ ok: true })
 })
 
-api.put('/parent/students/:id/limits', requireParent, (req, res) => {
+api.put('/parent/students/:id/limits', requireParent, async (req, res) => {
   ownStudent(req, req.params.id)
   const { dailyLimit, perOrderCap, blocked } = req.body || {}
   if (!isInt(dailyLimit, 0, 5000) || !isInt(perOrderCap, 0, 2000)) {
@@ -89,25 +98,25 @@ api.put('/parent/students/:id/limits', requireParent, (req, res) => {
   if (!Array.isArray(blocked) || blocked.some((c) => !CATEGORY_IDS.includes(c))) {
     throw bad('invalid_limits', 'Unknown food category')
   }
-  setLimits(req.params.id, { dailyLimit, perOrderCap, blocked })
-  res.json({ student: studentView(getStudent(req.params.id)) })
+  await setLimits(req.params.id, { dailyLimit, perOrderCap, blocked })
+  res.json({ student: await studentView(await getStudent(req.params.id)) })
 })
 
-api.put('/parent/students/:id/card', requireParent, (req, res) => {
+api.put('/parent/students/:id/card', requireParent, async (req, res) => {
   ownStudent(req, req.params.id)
   if (typeof req.body?.active !== 'boolean') throw bad('invalid_request', 'active must be true or false')
-  setCardActive(req.params.id, req.body.active)
-  res.json({ student: studentView(getStudent(req.params.id)) })
+  await setCardActive(req.params.id, req.body.active)
+  res.json({ student: await studentView(await getStudent(req.params.id)) })
 })
 
 // ---- parent: top up through Razorpay -------------------------------------
-api.post('/parent/topup/order', requireParent, wrap(async (req, res) => {
+api.post('/parent/topup/order', requireParent, async (req, res) => {
   const { studentId, amount } = req.body || {}
   ownStudent(req, studentId)
   if (!isInt(amount, config.topupMin, config.topupMax)) {
     throw bad('invalid_amount', `Enter a whole amount between ₹${config.topupMin} and ₹${config.topupMax}`)
   }
-  const student = getStudent(studentId)
+  const student = await getStudent(studentId)
 
   // No Razorpay keys: in development a simulated gateway stands in; otherwise top-ups stay off.
   if (!rzp.configured()) {
@@ -116,8 +125,10 @@ api.post('/parent/topup/order', requireParent, wrap(async (req, res) => {
         'Online payments are not switched on yet. The canteen needs to add its Razorpay keys.')
     }
     const orderId = testgw.newOrderId()
-    db.prepare('INSERT INTO topup_orders (order_id, student_id, amount_paise, gateway, created_at) VALUES (?,?,?,?,?)')
-      .run(orderId, student.id, amount * 100, 'test', new Date().toISOString())
+    await db.run(
+      'INSERT INTO topup_orders (order_id, student_id, amount_paise, gateway, created_at) VALUES ($1,$2,$3,$4,$5)',
+      [orderId, student.id, amount * 100, 'test', new Date().toISOString()]
+    )
     return res.json({
       orderId, amount: amount * 100, currency: 'INR', keyId: testgw.TEST_KEY_ID, studentId: student.id, test: true,
     })
@@ -128,41 +139,43 @@ api.post('/parent/topup/order', requireParent, wrap(async (req, res) => {
     receipt: `tu_${Date.now().toString(36)}`,
     notes: { student_id: student.id },
   })
-  db.prepare('INSERT INTO topup_orders (order_id, student_id, amount_paise, created_at) VALUES (?,?,?,?)')
-    .run(order.id, student.id, amount * 100, new Date().toISOString())
+  await db.run('INSERT INTO topup_orders (order_id, student_id, amount_paise, created_at) VALUES ($1,$2,$3,$4)',
+    [order.id, student.id, amount * 100, new Date().toISOString()])
 
   res.json({ orderId: order.id, amount: amount * 100, currency: 'INR', keyId: rzp.publicKeyId(), studentId: student.id })
-}))
+})
 
 /** Credit the order we created, for the amount we recorded, once. Shared by the browser callback and the webhook. */
-export function settleOrder(order, paymentId) {
+export async function settleOrder(order, paymentId) {
   if (order.status === 'paid' && order.payment_id !== paymentId) return { applied: false }
 
-  const result = creditTopup({
+  // The credit and marking the order paid happen in one transaction.
+  return creditTopup({
     studentId: order.student_id,
     amountPaise: order.amount_paise,
     ref: paymentId,
     note: order.gateway === 'test' ? 'Wallet top-up (TEST payment)' : 'Wallet top-up via Razorpay',
+    after: (t) => t.run("UPDATE topup_orders SET status = 'paid', payment_id = $1, paid_at = $2 WHERE order_id = $3",
+      [paymentId, new Date().toISOString(), order.order_id]),
   })
-  db.prepare("UPDATE topup_orders SET status = 'paid', payment_id = ?, paid_at = ? WHERE order_id = ?")
-    .run(paymentId, new Date().toISOString(), order.order_id)
-  return result
 }
 
+const orderById = (id) => db.one('SELECT * FROM topup_orders WHERE order_id = $1', [id])
+
 /** Simulated "pay" step. Hands back what Razorpay Checkout would; /verify still decides about the credit. */
-api.post('/parent/topup/test-pay', requireParent, (req, res) => {
+api.post('/parent/topup/test-pay', requireParent, async (req, res) => {
   if (!testgw.enabled()) throw new HttpError(404, 'not_found', 'No such endpoint')
   const { orderId, method, outcome } = req.body || {}
-  const order = db.prepare('SELECT * FROM topup_orders WHERE order_id = ?').get(text(orderId, 60))
+  const order = await orderById(text(orderId, 60))
   if (!order || order.gateway !== 'test') throw new HttpError(404, 'order_not_found', 'No such test order')
   ownStudent(req, order.student_id)
   if (order.status === 'paid') throw new HttpError(409, 'already_paid', 'That order has already been paid')
   res.json(testgw.pay({ orderId: order.order_id, method: text(method, 20), outcome: text(outcome, 10) }))
 })
 
-api.post('/parent/topup/verify', requireParent, (req, res) => {
+api.post('/parent/topup/verify', requireParent, async (req, res) => {
   const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = req.body || {}
-  const order = db.prepare('SELECT * FROM topup_orders WHERE order_id = ?').get(text(orderId, 60))
+  const order = await orderById(text(orderId, 60))
   if (!order) throw new HttpError(404, 'order_not_found', 'We have no record of that payment order')
   ownStudent(req, order.student_id)
 
@@ -172,11 +185,11 @@ api.post('/parent/topup/verify', requireParent, (req, res) => {
   if (!genuine) {
     throw bad('bad_signature', 'The payment could not be verified, so nothing was added to the wallet')
   }
-  const result = settleOrder(order, paymentId)
-  res.json({ ok: true, credited: result.applied, student: studentView(getStudent(order.student_id)) })
+  const result = await settleOrder(order, paymentId)
+  res.json({ ok: true, credited: result.applied, student: await studentView(await getStudent(order.student_id)) })
 })
 
-export function razorpayWebhook(req, res) {
+export const razorpayWebhook = wrap(async (req, res) => {
   const raw = req.body
   if (!Buffer.isBuffer(raw) || !rzp.verifyWebhookSignature(raw, req.get('x-razorpay-signature'))) {
     return res.status(400).json({ error: 'bad_signature' })
@@ -186,19 +199,19 @@ export function razorpayWebhook(req, res) {
 
   if (event.event === 'payment.captured' || event.event === 'order.paid') {
     const pay = event.payload?.payment?.entity
-    const order = pay?.order_id ? db.prepare('SELECT * FROM topup_orders WHERE order_id = ?').get(pay.order_id) : null
+    const order = pay?.order_id ? await orderById(pay.order_id) : null
     // Only ever credit what we asked Razorpay to collect.
-    if (order && order.gateway !== 'test' && pay.id && pay.amount === order.amount_paise) settleOrder(order, pay.id)
+    if (order && order.gateway !== 'test' && pay.id && pay.amount === order.amount_paise) await settleOrder(order, pay.id)
   }
   res.json({ ok: true })      // always 2xx for a signed event, or Razorpay keeps retrying
-}
+})
 
 // ---- staff: counter and admin sign-in --------------------------------------
-api.post('/staff/login', (req, res) => {
+api.post('/staff/login', async (req, res) => {
   // Open access (testing): any ID and PIN, even blank, opens the owner area.
   if (openAccess()) {
-    const owner = db.prepare("SELECT * FROM staff WHERE role = 'admin' ORDER BY id LIMIT 1").get()
-    const token = issueSession('staff', owner.id)
+    const owner = await db.one("SELECT * FROM staff WHERE role = 'admin' ORDER BY id LIMIT 1")
+    const token = await issueSession('staff', owner.id)
     return res.json({ token, staff: { id: owner.id, name: owner.name, role: owner.role, counter: owner.counter } })
   }
 
@@ -206,57 +219,56 @@ api.post('/staff/login', (req, res) => {
   const pin = text(req.body?.pin, 12)
   if (!throttle(`staff-login:${req.ip}:${staffId}`, 8, FIFTEEN_MIN)) throw tooMany()
 
-  const row = db.prepare('SELECT * FROM staff WHERE id = ?').get(staffId)
+  const row = await db.one('SELECT * FROM staff WHERE id = $1', [staffId])
   const ok = row ? verifyPin(pin, row.pin) : (verifyPin(pin, DUMMY_PIN), false)
   if (!ok) throw new HttpError(401, 'invalid_credentials', 'Wrong staff ID or PIN')
 
-  const token = issueSession('staff', row.id)
+  const token = await issueSession('staff', row.id)
   res.json({ token, staff: { id: row.id, name: row.name, role: row.role, counter: row.counter } })
 })
 
 api.get('/staff/me', requireStaff('counter', 'admin'), (req, res) => res.json({ staff: req.staff }))
 
-api.post('/staff/logout', requireStaff('counter', 'admin'), (req, res) => {
-  endSession(req.session.hash)
+api.post('/staff/logout', requireStaff('counter', 'admin'), async (req, res) => {
+  await endSession(req.session.hash)
   res.json({ ok: true })
 })
 
 // ---- the menu: everyone may read it, only the owner may change it --------------
-api.get('/menu', (_req, res) => res.json(menuSnapshot()))
+api.get('/menu', async (_req, res) => res.json(await menuSnapshot()))
 
 // Photos arrive inside the JSON, so these routes get a larger body limit. The
 // owner check runs first, so only a signed-in owner can send a large body.
 const ownerJson = [requireStaff('admin'), express.json({ limit: '600kb' })]
 const body = (req) => req.body || {}
 
-api.post('/admin/items', ownerJson, (req, res) => res.json({ item: createItem(body(req)) }))
-api.put('/admin/items/:id', ownerJson, (req, res) => res.json({ item: updateItem(req.params.id, body(req)) }))
-api.put('/admin/items/:id/available', ownerJson, (req, res) => {
+api.post('/admin/items', ownerJson, async (req, res) => res.json({ item: await createItem(body(req)) }))
+api.put('/admin/items/:id', ownerJson, async (req, res) => res.json({ item: await updateItem(req.params.id, body(req)) }))
+api.put('/admin/items/:id/available', ownerJson, async (req, res) => {
   if (typeof body(req).available !== 'boolean') throw bad('invalid_request', 'available must be true or false')
-  res.json({ item: setItemAvailable(req.params.id, body(req).available) })
+  res.json({ item: await setItemAvailable(req.params.id, body(req).available) })
 })
 
-api.post('/admin/offers', ownerJson, (req, res) => res.json({ offer: createOffer(body(req)) }))
-api.put('/admin/offers/:id/active', ownerJson, (req, res) => {
+api.post('/admin/offers', ownerJson, async (req, res) => res.json({ offer: await createOffer(body(req)) }))
+api.put('/admin/offers/:id/active', ownerJson, async (req, res) => {
   if (typeof body(req).active !== 'boolean') throw bad('invalid_request', 'active must be true or false')
-  res.json({ offer: setOfferActive(req.params.id, body(req).active) })
+  res.json({ offer: await setOfferActive(req.params.id, body(req).active) })
 })
 
 // ---- admin: cash a parent hands over at the canteen ---------------------------
 /** The owner can find a card by its student ID or by the secret code on its back. */
-api.get('/admin/students/find', requireStaff('admin'), (req, res) => {
-  const q = text(req.query.q, 40)
-  const row = q && (getStudent(q.toUpperCase()) || (q.length >= 4 &&
-    db.prepare('SELECT * FROM students WHERE code_hash = ?').get(keyed(q.toUpperCase()))))
+api.get('/admin/students/find', requireStaff('admin'), async (req, res) => {
+  const q = text(req.query.q, 40).toUpperCase()
+  const row = q && ((await getStudent(q)) || (q.length >= 4 && (await byCodeHash(q))))
   if (!row) throw new HttpError(404, 'card_not_found', 'No student with that ID or secret code')
-  res.json({ student: studentView(row) })
+  res.json({ student: await studentView(row) })
 })
 
 /**
  * Credit cash to a wallet. The browser sends a fresh request id per top-up, so a
  * double click or a retry after a dropped connection adds the money once.
  */
-api.post('/admin/cash-topup', ownerJson, (req, res) => {
+api.post('/admin/cash-topup', ownerJson, async (req, res) => {
   const { studentId, amount, requestId } = body(req)
   if (!isInt(amount, config.topupMin, config.topupMax)) {
     throw bad('invalid_amount', `Enter a whole amount between ₹${config.topupMin} and ₹${config.topupMax}`)
@@ -264,11 +276,13 @@ api.post('/admin/cash-topup', ownerJson, (req, res) => {
   if (typeof requestId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) {
     throw bad('invalid_request', 'Missing request id')
   }
-  if (!getStudent(studentId)) throw new HttpError(404, 'card_not_found', 'No student with that ID')
-  const result = creditTopup({
+  if (typeof studentId !== 'string' || !(await getStudent(studentId))) {
+    throw new HttpError(404, 'card_not_found', 'No student with that ID')
+  }
+  const result = await creditTopup({
     studentId, amountPaise: amount * 100, ref: `cash_${requestId}`, note: 'Cash top-up at the canteen',
   })
-  res.json({ applied: result.applied, student: studentView(getStudent(studentId)) })
+  res.json({ applied: result.applied, student: await studentView(await getStudent(studentId)) })
 })
 
 // ---- counter: take money off a scanned card --------------------------------
@@ -278,7 +292,7 @@ api.post('/admin/cash-topup', ownerJson, (req, res) => {
  * that differs from what the screen showed, nothing is charged and the counter is
  * told to refresh.
  */
-api.post('/charge', requireStaff('counter', 'admin'), (req, res) => {
+api.post('/charge', requireStaff('counter', 'admin'), async (req, res) => {
   const { cardId, items, total, idempotencyKey } = req.body || {}
 
   const clientRef = text(idempotencyKey, 64)
@@ -292,7 +306,7 @@ api.post('/charge', requireStaff('counter', 'admin'), (req, res) => {
     return { id: text(i.id, 60), qty: i.qty, offer: i.offer === true }
   })
 
-  const priced = priceOrder(lines)
+  const priced = await priceOrder(lines)
   const serverTotal = priced.reduce((n, i) => n + i.price * i.qty, 0)
 
   if (!isInt(serverTotal, 1, config.maxOrderRupees)) throw bad('invalid_order', 'That order total is not allowed')
@@ -302,7 +316,7 @@ api.post('/charge', requireStaff('counter', 'admin'), (req, res) => {
       { serverTotal })
   }
 
-  const out = chargeStudent({
+  const out = await chargeStudent({
     cardId: text(cardId, 40).toUpperCase(),
     items: priced,
     totalPaise: serverTotal * 100,
@@ -320,4 +334,4 @@ api.post('/charge', requireStaff('counter', 'admin'), (req, res) => {
 })
 
 // ---- admin: what the owner sees -----------------------------------------------
-api.get('/admin/summary', requireStaff('admin'), (_req, res) => res.json(adminSummary()))
+api.get('/admin/summary', requireStaff('admin'), async (_req, res) => res.json(await adminSummary()))
