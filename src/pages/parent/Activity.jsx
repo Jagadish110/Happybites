@@ -8,7 +8,7 @@ export default function Activity() {
   const [who, setWho] = useState('all')
 
   const rows = CHILDREN.flatMap((kid) =>
-    kid.transactions.map((t) => ({ ...t, kidId: kid.id, kidName: kid.name.split(' ')[0] }))
+    kid.transactions.map((t) => ({ ...t, kidId: kid.id }))
   ).filter((t) => who === 'all' || t.kidId === who)
 
   const spent = rows.filter((t) => t.kind === 'out').reduce((n, t) => n + t.amount, 0)
@@ -25,8 +25,7 @@ export default function Activity() {
         </button>
         {CHILDREN.map((k) => (
           <button key={k.id} className={'chip' + (who === k.id ? ' active' : '')} onClick={() => setWho(k.id)}>
-            <span className="chip-dot">{k.name[0]}</span>
-            <span>{k.name.split(' ')[0]}</span>
+            <span>{k.id}</span>
           </button>
         ))}
       </div>
@@ -71,7 +70,7 @@ export default function Activity() {
             </span>
             <div className="tx-main">
               <div className="tx-title">{t.title}</div>
-              <div className="tx-sub">{t.kidName} · {t.sub}</div>
+              <div className="tx-sub">{t.kidId} · {t.sub}</div>
             </div>
             <span className={'tx-amt ' + t.kind}>
               {t.kind === 'in' ? '+' : '−'}₹{t.amount}

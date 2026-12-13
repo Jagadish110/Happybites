@@ -5,9 +5,7 @@
 export const isProd = process.env.NODE_ENV === 'production'
 
 export const config = {
-  // In development the Vite proxy expects 8787. Tools that start dev servers export PORT for the
-  // website, so PORT is only honoured in production; API_PORT overrides in either mode.
-  port: Number(process.env.API_PORT) || (isProd && Number(process.env.PORT)) || 8787,
+  port: Number(process.env.API_PORT) || Number(process.env.PORT) || 8787,
   dbFile: process.env.HB_DB || 'server/data/happybites.db',
   appSecret: process.env.APP_SECRET || (isProd ? '' : 'dev-only-secret-change-me'),
   topupMin: 10,

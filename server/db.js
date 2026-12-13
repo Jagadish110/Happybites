@@ -153,15 +153,15 @@ function seed() {
   const wantDemo = process.env.HB_SEED_DEMO ? process.env.HB_SEED_DEMO === '1' : !isProd
   if (wantDemo && !db.prepare('SELECT COUNT(*) AS n FROM students').get().n) {
     const demo = [
-      { id: 'HB-2024-0518', code: 'KX7M2Q', name: 'Aarav Sharma', klass: 'Class 9-B · Roll 18', rupees: 420, daily: 150, cap: 90, blocked: [] },
-      { id: 'HB-2024-0732', code: 'PD4B9T', name: 'Ananya Sharma', klass: 'Class 6-A · Roll 04', rupees: 60, daily: 120, cap: 70, blocked: ['snacks'] },
+      { id: 'HB-2024-0518', code: 'KX7M2Q', rupees: 420, daily: 150, cap: 90, blocked: [] },
+      { id: 'HB-2024-0732', code: 'PD4B9T', rupees: 60, daily: 120, cap: 70, blocked: ['snacks'] },
     ]
     tx(() => {
       for (const s of demo) {
         db.prepare(`INSERT INTO students
-          (id, name, klass, code_hash, balance_paise, daily_limit_paise, per_order_cap_paise, blocked, created_at)
-          VALUES (?,?,?,?,?,?,?,?,?)`)
-          .run(s.id, s.name, s.klass, keyed(s.code), s.rupees * 100, s.daily * 100, s.cap * 100, JSON.stringify(s.blocked), nowIso())
+          (id, name, code_hash, balance_paise, daily_limit_paise, per_order_cap_paise, blocked, created_at)
+          VALUES (?,'',?,?,?,?,?,?)`)
+          .run(s.id, keyed(s.code), s.rupees * 100, s.daily * 100, s.cap * 100, JSON.stringify(s.blocked), nowIso())
         db.prepare(`INSERT INTO wallet_ledger
           (student_id, kind, amount_paise, balance_after_paise, ref, note, counter, created_at)
           VALUES (?, 'topup', ?, ?, ?, 'Opening balance', '', ?)`)
@@ -202,3 +202,17 @@ function seedMenu() {
   })
 }
 seedMenu()
+
+// Dish pictures are files that ship with the app, so keep existing databases pointing at the
+// current ones. The owner never edits `icon` (their uploads go in `image`), so nothing is lost.
+function syncSeedIcons() {
+  const seedFile = path.join(path.dirname(fileURLToPath(import.meta.url)), 'menu-seed.json')
+  const { items, offers } = JSON.parse(fs.readFileSync(seedFile, 'utf8'))
+  tx(() => {
+    const item = db.prepare('UPDATE menu_items SET icon = ? WHERE id = ? AND icon IS NOT ?')
+    const offer = db.prepare('UPDATE offers SET icon = ? WHERE id = ? AND icon IS NOT ?')
+    for (const i of items) if (i.icon) item.run(i.icon, i.id, i.icon)
+    for (const o of offers) if (o.icon) offer.run(o.icon, o.id, o.icon)
+  })
+}
+syncSeedIcons()

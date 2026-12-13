@@ -1,0 +1,14 @@
+# Test deployment of the API on Render (free plan). The site itself stays on Vercel and
+# reaches this through the /api rewrite in vercel.json.
+# The free plan has no persistent disk: the database resets when the service restarts,
+# and the demo students and menu are seeded again. Fine for testing, not for real money.
+services:
+  - type: web
+    name: happybites-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 22

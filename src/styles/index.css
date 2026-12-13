@@ -303,6 +303,12 @@ h1,h2,h3{font-family:var(--font-display);margin:0}
 .foot{position:relative;z-index:1;text-align:center;color:var(--ink-soft);font-size:13px;font-weight:600;
   padding:0 20px 30px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .foot .dot{opacity:.5}
+.legal-links{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;width:100%}
+.legal-links a{color:inherit;text-decoration:underline}
+.legal-page{position:relative;z-index:1}
+.legal section + section{margin-top:18px}
+.legal h2{font-size:17px;margin:0 0 4px}
+.legal p{margin:0;color:var(--ink-soft);font-size:14px;line-height:1.6}
 
 /* ---------- counter: header menu ---------- */
 .nav-menu{position:relative;flex:0 0 auto}
@@ -1015,3 +1021,7 @@ h1,h2,h3{font-family:var(--font-display);letter-spacing:-.4px}
   border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;line-height:1.5;margin-bottom:14px}
 .test-banner strong{color:#4a3000}
 .pill.amber{background:#fff0cc;color:#8a5a00}
+
+/* ---- dish photos (.jpg) fill the picture frame edge to edge; cut-out icons stay contained ---- */
+.thumb-photo[src$=".jpg"]{width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none;padding:0}
+.order-img[src$=".jpg"],.t-em img[src$=".jpg"]{object-fit:cover;padding:0}

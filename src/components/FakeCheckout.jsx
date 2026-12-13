@@ -65,7 +65,7 @@ export default function FakeCheckout({ order, onPaid, onDismiss }) {
           <span className="fc-logo" aria-hidden="true">HB</span>
           <div className="fc-merchant">
             <strong>Happy Bites</strong>
-            <span>Canteen wallet top-up · {order.studentName}</span>
+            <span>Canteen wallet top-up · {order.studentId}</span>
           </div>
           <div className="fc-amount">
             <strong>{inr(order.amount)}</strong>

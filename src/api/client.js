@@ -111,6 +111,9 @@ export const api = {
     async setOfferActive(id, active) {
       return (await request(`/admin/offers/${id}/active`, { method: 'PUT', body: { active }, as: 'staff' })).offer
     },
+    findStudent: (q) => request(`/admin/students/find?q=${encodeURIComponent(q)}`, { as: 'staff' }),
+    cashTopup: (studentId, amount, requestId) =>
+      request('/admin/cash-topup', { method: 'POST', body: { studentId, amount, requestId }, as: 'staff' }),
   },
 
   charge: (payload) => request('/charge', { method: 'POST', body: payload, as: 'staff' }),

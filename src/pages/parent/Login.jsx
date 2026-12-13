@@ -67,7 +67,7 @@ export default function Login({ onSignIn }) {
           <p className="auth-demo">Test mode: any code opens the portal. Real demo codes still open just their child.</p>
         )}
         {demo && (
-          <p className="auth-demo">Demo codes — <strong>KX7M2Q</strong> (Aarav) · <strong>PD4B9T</strong> (Ananya)</p>
+          <p className="auth-demo">Demo codes — <strong>KX7M2Q</strong> · <strong>PD4B9T</strong></p>
         )}
       </form>
     </div>

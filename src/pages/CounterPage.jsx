@@ -4,6 +4,7 @@ import MenuSection from '../components/MenuSection.jsx'
 import OrderModal from '../components/OrderModal.jsx'
 import CardScanner from '../components/CardScanner.jsx'
 import NavLogins from '../components/NavLogins.jsx'
+import LegalLinks from '../components/LegalLinks.jsx'
 import OfferSection from '../components/OfferSection.jsx'
 import { CategoryIcon, CloseIcon, SearchIcon } from '../components/Icons.jsx'
 import { CATEGORIES } from '../data/menu.js'
@@ -125,7 +126,7 @@ export default function CounterPage() {
       setResult({
         status: 'ok',
         title: `₹${out.total} charged`,
-        detail: `${out.student.name} · balance now ₹${out.student.balance}`,
+        detail: `${out.student.id} · balance now ₹${out.student.balance}`,
       })
     } catch (err) {
       if (err.status === 401) {
@@ -277,6 +278,7 @@ export default function CounterPage() {
         )}
         </>
         )}
+        <footer className="foot"><LegalLinks /></footer>
       </div>
 
       <OrderModal

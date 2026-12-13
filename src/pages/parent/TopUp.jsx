@@ -46,7 +46,7 @@ export default function TopUp() {
       const out = await api.parent.topupVerify(response)
       update(out.student)
       setFake(null)
-      say(`₹${value.toLocaleString('en-IN')} added to the wallet of ${kid.name}`)
+      say(`₹${value.toLocaleString('en-IN')} added to the wallet of ${kid.id}`)
       navigate(`/parent/${kid.id}`)
     } catch (err) {
       // The money has left the parent account; for real payments the webhook still credits it.
@@ -74,7 +74,7 @@ export default function TopUp() {
         amount: order.amount,
         currency: order.currency,
         name: 'Happy Bites',
-        description: `Canteen wallet top-up for ${order.studentName}`,
+        description: `Canteen wallet top-up for ${order.studentId}`,
         theme: { color: '#ea4b2c' },
         handler: settle,
         modal: {
@@ -91,10 +91,10 @@ export default function TopUp() {
 
   return (
     <div className="page page-narrow">
-      <Link className="link-btn back" to={`/parent/${kid.id}`}>&larr; {kid.name}</Link>
+      <Link className="link-btn back" to={`/parent/${kid.id}`}>&larr; {kid.id}</Link>
       <h1 className="page-title">Add money</h1>
       <p className="page-sub">
-        To {kid.name}&rsquo;s canteen wallet · <span className="mono">{kid.id}</span>
+        To the canteen wallet of <span className="mono">{kid.id}</span>
       </p>
 
       <div className="panel">

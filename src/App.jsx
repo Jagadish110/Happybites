@@ -12,6 +12,8 @@ import Activity from './pages/parent/Activity.jsx'
 import Dashboard from './pages/admin/Dashboard.jsx'
 import Items from './pages/admin/Items.jsx'
 import Offers from './pages/admin/Offers.jsx'
+import Cash from './pages/admin/Cash.jsx'
+import Legal, { LEGAL_PATHS } from './pages/Legal.jsx'
 
 /**
  * Three separate sides, no shared session:
@@ -40,7 +42,10 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="items" element={<Items />} />
             <Route path="offers" element={<Offers />} />
+            <Route path="cash" element={<Cash />} />
           </Route>
+
+          {LEGAL_PATHS.map((p) => <Route key={p} path={'/' + p} element={<Legal page={p} />} />)}
 
           <Route path="*" element={
             <div className="page"><p className="empty">That page does not exist.</p></div>

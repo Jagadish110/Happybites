@@ -8,7 +8,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍵",
-      "icon": "/icons/tea.png",
+      "icon": "/icons/tea.jpg",
       "art": "chai",
       "artProps": {},
       "featured": true,
@@ -23,7 +23,7 @@
       "type": "veg",
       "note": "",
       "emoji": "☕",
-      "icon": "/icons/coffee.png",
+      "icon": "/icons/coffee.jpg",
       "art": "coffee",
       "artProps": {},
       "featured": true,
@@ -38,7 +38,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🥛",
-      "icon": "/icons/boost.png",
+      "icon": "/icons/boost.jpg",
       "art": "malt",
       "artProps": {
         "tone": "#a9683a"
@@ -55,7 +55,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🥛",
-      "icon": "/icons/horlicks.png",
+      "icon": "/icons/horlicks.jpg",
       "art": "malt",
       "artProps": {
         "tone": "#e4b57a"
@@ -72,7 +72,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🥣",
-      "icon": "/icons/ragimalt.png",
+      "icon": "/icons/ragimalt.jpg",
       "art": "maltbowl",
       "artProps": {},
       "featured": false,
@@ -87,7 +87,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍵",
-      "icon": "/icons/ginger_tea.png",
+      "icon": "/icons/ginger_tea.jpg",
       "art": "chai",
       "artProps": {
         "tone": "#d99a4e"
@@ -104,7 +104,7 @@
       "type": "veg",
       "note": "",
       "emoji": "☕",
-      "icon": "/icons/sukku_coffee.png",
+      "icon": "/icons/sukku_coffee.jpg",
       "art": "coffee",
       "artProps": {
         "tone": "#4e2e18"
@@ -121,7 +121,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍃",
-      "icon": "/icons/green_tea.png",
+      "icon": "/icons/green_tea.jpg",
       "art": "greentea",
       "artProps": {},
       "featured": false,
@@ -136,7 +136,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍰",
-      "icon": "/icons/cake.png",
+      "icon": "/icons/cake.jpg",
       "art": "cake",
       "artProps": {},
       "featured": false,
@@ -151,7 +151,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🥐",
-      "icon": "/icons/veg_puff.png",
+      "icon": "/icons/veg_puff.jpg",
       "art": "puff",
       "artProps": {},
       "featured": true,
@@ -166,7 +166,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍫",
-      "icon": "/icons/brownie.png",
+      "icon": "/icons/brownie.jpg",
       "art": "brownie",
       "artProps": {},
       "featured": false,
@@ -181,7 +181,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🌯",
-      "icon": "/icons/veg_roll.png",
+      "icon": "/icons/veg_roll.jpg",
       "art": "roll",
       "artProps": {},
       "featured": false,
@@ -196,7 +196,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🥯",
-      "icon": "/icons/cream_bun.png",
+      "icon": "/icons/cream_bun.jpg",
       "art": "bun",
       "artProps": {},
       "featured": false,
@@ -211,7 +211,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍞",
-      "icon": "/icons/jam_bun.png",
+      "icon": "/icons/jam_bun.jpg",
       "art": "bun",
       "artProps": {
         "tone": "#e8452c"
@@ -228,7 +228,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🥟",
-      "icon": "/icons/potato_samosa.png",
+      "icon": "/icons/potato_samosa.jpg",
       "art": "samosa",
       "artProps": {},
       "featured": true,
@@ -243,7 +243,7 @@
       "type": "veg",
       "note": "5 pieces",
       "emoji": "🥟",
-      "icon": "/icons/mini_samosa.png",
+      "icon": "/icons/mini_samosa.jpg",
       "art": "minisamosa",
       "artProps": {},
       "featured": false,
@@ -275,7 +275,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍩",
-      "icon": "/icons/vadai.png",
+      "icon": "/icons/vadai.jpg",
       "art": "vadai",
       "artProps": {},
       "featured": false,
@@ -290,7 +290,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🌶️",
-      "icon": "/icons/bajji.png",
+      "icon": "/icons/bajji.jpg",
       "art": "bajji",
       "artProps": {},
       "featured": false,
@@ -305,7 +305,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🧆",
-      "icon": "/icons/bonda.png",
+      "icon": "/icons/bonda.jpg",
       "art": "bonda",
       "artProps": {},
       "featured": false,
@@ -335,7 +335,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🍉",
-      "icon": "/icons/watermelon_juice.png",
+      "icon": "/icons/watermelon_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#f0565c"
@@ -352,7 +352,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🍒",
-      "icon": "/icons/pomegranate_juice.png",
+      "icon": "/icons/pomegranate_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#c22a4a"
@@ -386,7 +386,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🍇",
-      "icon": "/icons/grapes_juice.png",
+      "icon": "/icons/grapes_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#8156c7"
@@ -403,7 +403,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🍏",
-      "icon": "/icons/apple_juice.png",
+      "icon": "/icons/apple_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#9ccb4a"
@@ -420,7 +420,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🍍",
-      "icon": "/icons/pineapple_juice.png",
+      "icon": "/icons/pineapple_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#f5b228"
@@ -437,7 +437,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🍈",
-      "icon": "/icons/musk_melon_juice.png",
+      "icon": "/icons/musk_melon_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#f58b52"
@@ -454,7 +454,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🍊",
-      "icon": "/icons/papaya_juice.png",
+      "icon": "/icons/papaya_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#f4813f"
@@ -471,7 +471,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🥭",
-      "icon": "/icons/mango_juice.png",
+      "icon": "/icons/mango_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#f6a623"
@@ -488,7 +488,7 @@
       "type": "veg",
       "note": "apple, beetroot, carrot",
       "emoji": "🥤",
-      "icon": "/icons/abc_juice.png",
+      "icon": "/icons/abc_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#d8552f"
@@ -505,7 +505,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🥕",
-      "icon": "/icons/carrot_juice.png",
+      "icon": "/icons/carrot_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#f07a28"
@@ -522,7 +522,7 @@
       "type": "veg",
       "note": "½ ltr mug",
       "emoji": "🍋",
-      "icon": "/icons/lemon_juice.png",
+      "icon": "/icons/lemon_juice.jpg",
       "art": "juice",
       "artProps": {
         "tone": "#f4d13d"
@@ -539,7 +539,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🥔",
-      "icon": "/icons/smiles.png",
+      "icon": "/icons/smiles.jpg",
       "art": "smiley",
       "artProps": {},
       "featured": false,
@@ -554,7 +554,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍟",
-      "icon": "/icons/french_fries.png",
+      "icon": "/icons/french_fries.jpg",
       "art": "fries",
       "artProps": {},
       "featured": true,
@@ -569,7 +569,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🧀",
-      "icon": "/icons/cheese_french_fries.png",
+      "icon": "/icons/cheese_french_fries.jpg",
       "art": "fries",
       "artProps": {
         "cheese": true
@@ -586,7 +586,7 @@
       "type": "veg",
       "note": "6 pieces",
       "emoji": "🧆",
-      "icon": "/icons/veg_mixed_nuggets.png",
+      "icon": "/icons/veg_mixed_nuggets.jpg",
       "art": "nuggets",
       "artProps": {},
       "featured": false,
@@ -601,7 +601,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🧀",
-      "icon": "/icons/veg_cheese_balls.png",
+      "icon": "/icons/veg_cheese_balls.jpg",
       "art": "cheeseballs",
       "artProps": {},
       "featured": false,
@@ -616,7 +616,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🧆",
-      "icon": "/icons/veg_nuggets.png",
+      "icon": "/icons/veg_nuggets.jpg",
       "art": "nuggets",
       "artProps": {},
       "featured": false,
@@ -631,7 +631,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍢",
-      "icon": "/icons/veg_finger.png",
+      "icon": "/icons/veg_finger.jpg",
       "art": "fingers",
       "artProps": {},
       "featured": false,
@@ -646,7 +646,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍡",
-      "icon": "/icons/mixed_veg_lollipop.png",
+      "icon": "/icons/mixed_veg_lollipop.jpg",
       "art": "lollipop",
       "artProps": {},
       "featured": false,
@@ -661,7 +661,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🌶️",
-      "icon": "/icons/peri_peri_french_fry.png",
+      "icon": "/icons/peri_peri_french_fry.jpg",
       "art": "fries",
       "artProps": {
         "peri": true,
@@ -679,7 +679,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🥪",
-      "icon": "/icons/bread_sandwich.png",
+      "icon": "/icons/bread_sandwich.jpg",
       "art": "sandwich",
       "artProps": {},
       "featured": true,
@@ -694,7 +694,7 @@
       "type": "veg",
       "note": "",
       "emoji": "🍜",
-      "icon": "/icons/maggie.png",
+      "icon": "/icons/maggie.jpg",
       "art": "noodles",
       "artProps": {},
       "featured": true,
@@ -709,7 +709,7 @@
       "type": "veg",
       "note": "4 fruits + 1 vegetable",
       "emoji": "🥗",
-      "icon": "/icons/simple_pack.png",
+      "icon": "/icons/simple_pack.jpg",
       "art": "bowl",
       "artProps": {
         "level": 1
@@ -726,7 +726,7 @@
       "type": "veg",
       "note": "4 fruits, 1 vegetable, sprouts",
       "emoji": "🥣",
-      "icon": "/icons/basic_pack.png",
+      "icon": "/icons/basic_pack.jpg",
       "art": "bowl",
       "artProps": {
         "level": 2
@@ -743,7 +743,7 @@
       "type": "nonveg",
       "note": "5 fruits, 1 vegetable, sprouts & nuts, 1 egg",
       "emoji": "🍲",
-      "icon": "/icons/premium_pack.png",
+      "icon": "/icons/premium_pack.jpg",
       "art": "bowl",
       "artProps": {
         "level": 3
@@ -762,7 +762,7 @@
       "was": 32,
       "cat": "tea",
       "emoji": "🍵",
-      "icon": "/icons/tea.png",
+      "icon": "/icons/tea.jpg",
       "art": "chai",
       "active": true,
       "sort": 0
@@ -775,7 +775,7 @@
       "was": 138,
       "cat": "snacks",
       "emoji": "🍟",
-      "icon": "/icons/french_fries.png",
+      "icon": "/icons/french_fries.jpg",
       "art": "fries",
       "active": true,
       "sort": 1
@@ -788,7 +788,7 @@
       "was": 64,
       "cat": "bowls",
       "emoji": "🥗",
-      "icon": "/icons/simple_pack.png",
+      "icon": "/icons/simple_pack.jpg",
       "art": "bowl",
       "active": false,
       "sort": 2

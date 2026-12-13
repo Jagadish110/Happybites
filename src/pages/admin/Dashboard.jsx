@@ -127,6 +127,14 @@ export default function Dashboard() {
             <span className="stat-v in">{inr(W.collected)}</span>
             <span className="muted">Collected through Razorpay. Razorpay pays this into your bank account on its normal settlement schedule.</span>
           </div>
+          {W.cash > 0 && (
+            <div className="money-item">
+              <span className="stat-icon-badge in"><WalletIcon width={17} height={17} /></span>
+              <span className="stat-k">Cash added at the canteen</span>
+              <span className="stat-v in">{inr(W.cash)}</span>
+              <span className="muted">Cash parents handed over, added to wallets from Add cash. Keep it with the day&rsquo;s takings.</span>
+            </div>
+          )}
           <div className="money-item">
             <span className="stat-icon-badge"><ReceiptIcon width={17} height={17} /></span>
             <span className="stat-k">Spent at the counter</span>

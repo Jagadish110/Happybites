@@ -20,7 +20,7 @@ export default function Limits() {
     try {
       const fresh = await api.parent.setLimits(kid.id, { dailyLimit: daily, perOrderCap: cap, blocked })
       update(fresh)
-      say(`Limits saved for ${kid.name}. The counter follows them straight away.`)
+      say(`Limits saved for ${kid.id}. The counter follows them straight away.`)
     } catch (err) {
       say(err.message)
     } finally {
@@ -35,9 +35,9 @@ export default function Limits() {
 
   return (
     <div className="page page-narrow">
-      <Link className="link-btn back" to={`/parent/${kid.id}`}>&larr; {kid.name}</Link>
+      <Link className="link-btn back" to={`/parent/${kid.id}`}>&larr; {kid.id}</Link>
       <h1 className="page-title">Spending limits</h1>
-      <p className="page-sub">The counter enforces these rules when {kid.name}&rsquo;s card is tapped.</p>
+      <p className="page-sub">The counter enforces these rules when card {kid.id} is tapped.</p>
 
       <div className="panel">
         <div className="panel-head">
@@ -90,7 +90,7 @@ export default function Limits() {
         {saving ? 'Saving…' : 'Save limits'}
       </button>
       <p className="muted" style={{ textAlign: 'center', marginTop: 10 }}>
-        The counter checks these every time {kid.name.split(' ')[0]}&rsquo;s card is charged.
+        The counter checks these every time card {kid.id} is charged.
       </p>
     </div>
   )

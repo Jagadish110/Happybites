@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { UsersIcon, ClockIcon } from './Icons.jsx'
 import Login from '../pages/parent/Login.jsx'
+import LegalLinks from './LegalLinks.jsx'
 import { api, getToken } from '../api/client.js'
 
 /** Everything under /parent lives here. A card's secret code is the login and
@@ -44,7 +45,7 @@ export default function ParentLayout() {
     try {
       const child = await api.parent.link(code)
       setStudents((list) => [...(list || []), child])
-      say(`${child.name} linked to your account`)
+      say(`${child.id} linked to your account`)
       return null
     } catch (err) {
       return err.message
@@ -83,7 +84,6 @@ export default function ParentLayout() {
               <span className="spacer" />
               <div className="who">
                 <span className="who-name">{students.length} card{students.length === 1 ? '' : 's'} linked</span>
-                <span className="who-phone">{students.map((c) => c.name.split(' ')[0]).join(', ')}</span>
               </div>
               <button className="btn ghost small" onClick={signOut}>Sign out</button>
             </>
@@ -108,6 +108,7 @@ export default function ParentLayout() {
         <span>Happybites parent portal</span>
         <span className="dot">•</span>
         <span>Support 9am – 6pm · help@happybites.in</span>
+        <LegalLinks />
       </footer>
 
       <div className={'toast' + (toast ? ' show' : '')}>{toast}</div>

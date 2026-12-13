@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import { BarChartIcon, UtensilsIcon, TagIcon } from './Icons.jsx'
+import { BarChartIcon, UtensilsIcon, TagIcon, WalletIcon } from './Icons.jsx'
 import AdminLogin from '../pages/admin/Login.jsx'
 import { api, getToken } from '../api/client.js'
 
@@ -50,6 +50,10 @@ export default function AdminLayout() {
                 <NavLink to="/admin/offers" className={({ isActive }) => (isActive ? 'active' : undefined)}>
                   <TagIcon width={16} height={16} />
                   <span>Offers</span>
+                </NavLink>
+                <NavLink to="/admin/cash" className={({ isActive }) => (isActive ? 'active' : undefined)}>
+                  <WalletIcon width={16} height={16} />
+                  <span>Add cash</span>
                 </NavLink>
               </nav>
               <span className="spacer" />

@@ -35,7 +35,7 @@ can be tried before any Razorpay account exists.
 
 ### Demo logins (dev only)
 
-- Parent card codes: `KX7M2Q` (Aarav), `PD4B9T` (Ananya)
+- Parent card codes: `KX7M2Q` (HB-2024-0518), `PD4B9T` (HB-2024-0732)
 - Counter staff: `CNT-01` / `1234`
 - Owner: `ADMIN` / `4321`
 

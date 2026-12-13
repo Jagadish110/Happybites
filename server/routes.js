@@ -63,7 +63,7 @@ api.post('/parent/link', requireParent, (req, res) => {
   if (!throttle(`parent-link:${req.ip}`, 12, FIFTEEN_MIN)) throw tooMany()
   const row = studentByCode(req.body?.code)
   if (req.session.studentIds.includes(row.id)) {
-    throw new HttpError(409, 'already_linked', `${row.name} is already linked.`)
+    throw new HttpError(409, 'already_linked', `${row.id} is already linked.`)
   }
   linkStudent(req.session.hash, row.id)
   res.json({ student: studentView(row) })
@@ -119,19 +119,19 @@ api.post('/parent/topup/order', requireParent, wrap(async (req, res) => {
     db.prepare('INSERT INTO topup_orders (order_id, student_id, amount_paise, gateway, created_at) VALUES (?,?,?,?,?)')
       .run(orderId, student.id, amount * 100, 'test', new Date().toISOString())
     return res.json({
-      orderId, amount: amount * 100, currency: 'INR', keyId: testgw.TEST_KEY_ID, studentName: student.name, test: true,
+      orderId, amount: amount * 100, currency: 'INR', keyId: testgw.TEST_KEY_ID, studentId: student.id, test: true,
     })
   }
 
   const order = await rzp.createOrder({
     amountPaise: amount * 100,
     receipt: `tu_${Date.now().toString(36)}`,
-    notes: { student_id: student.id, student_name: student.name },
+    notes: { student_id: student.id },
   })
   db.prepare('INSERT INTO topup_orders (order_id, student_id, amount_paise, created_at) VALUES (?,?,?,?)')
     .run(order.id, student.id, amount * 100, new Date().toISOString())
 
-  res.json({ orderId: order.id, amount: amount * 100, currency: 'INR', keyId: rzp.publicKeyId(), studentName: student.name })
+  res.json({ orderId: order.id, amount: amount * 100, currency: 'INR', keyId: rzp.publicKeyId(), studentId: student.id })
 }))
 
 /** Credit the order we created, for the amount we recorded, once. Shared by the browser callback and the webhook. */
@@ -242,6 +242,35 @@ api.put('/admin/offers/:id/active', ownerJson, (req, res) => {
   res.json({ offer: setOfferActive(req.params.id, body(req).active) })
 })
 
+// ---- admin: cash a parent hands over at the canteen ---------------------------
+/** The owner can find a card by its student ID or by the secret code on its back. */
+api.get('/admin/students/find', requireStaff('admin'), (req, res) => {
+  const q = text(req.query.q, 40)
+  const row = q && (getStudent(q.toUpperCase()) || (q.length >= 4 &&
+    db.prepare('SELECT * FROM students WHERE code_hash = ?').get(keyed(q.toUpperCase()))))
+  if (!row) throw new HttpError(404, 'card_not_found', 'No student with that ID or secret code')
+  res.json({ student: studentView(row) })
+})
+
+/**
+ * Credit cash to a wallet. The browser sends a fresh request id per top-up, so a
+ * double click or a retry after a dropped connection adds the money once.
+ */
+api.post('/admin/cash-topup', ownerJson, (req, res) => {
+  const { studentId, amount, requestId } = body(req)
+  if (!isInt(amount, config.topupMin, config.topupMax)) {
+    throw bad('invalid_amount', `Enter a whole amount between ₹${config.topupMin} and ₹${config.topupMax}`)
+  }
+  if (typeof requestId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) {
+    throw bad('invalid_request', 'Missing request id')
+  }
+  if (!getStudent(studentId)) throw new HttpError(404, 'card_not_found', 'No student with that ID')
+  const result = creditTopup({
+    studentId, amountPaise: amount * 100, ref: `cash_${requestId}`, note: 'Cash top-up at the canteen',
+  })
+  res.json({ applied: result.applied, student: studentView(getStudent(studentId)) })
+})
+
 // ---- counter: take money off a scanned card --------------------------------
 /**
  * The counter sends only WHICH dishes and how many ([{ id, qty, offer? }]) and the
@@ -286,7 +315,7 @@ api.post('/charge', requireStaff('counter', 'admin'), (req, res) => {
     purchaseId: out.purchaseId,
     replayed: out.replayed,
     total: serverTotal,
-    student: { id: out.student.id, name: out.student.name, balance: out.student.balance_paise / 100 },
+    student: { id: out.student.id, balance: out.student.balance_paise / 100 },
   })
 })
 

@@ -39,7 +39,8 @@ export function studentView(row) {
   ).all(row.id).map((l) => {
     const when = new Date(l.created_at)
     const where = l.kind === 'purchase' ? l.counter || 'Counter'
-      : l.ref.startsWith('pay_') ? 'Razorpay' : l.ref.startsWith('test_pay_') ? 'Test payment' : ''
+      : l.ref.startsWith('pay_') ? 'Razorpay' : l.ref.startsWith('test_pay_') ? 'Test payment'
+        : l.ref.startsWith('cash_') ? 'Cash' : ''
     return {
       id: `l${l.id}`,
       kind: l.kind === 'purchase' ? 'out' : 'in',
@@ -51,8 +52,6 @@ export function studentView(row) {
 
   return {
     id: row.id,
-    name: row.name,
-    klass: row.klass,
     balance: row.balance_paise / 100,
     dailyLimit: row.daily_limit_paise / 100,
     perOrderCap: row.per_order_cap_paise / 100,
@@ -108,7 +107,7 @@ export function chargeStudent({ cardId, items, totalPaise, clientRef, staff }) {
   return tx(() => {
     const row = getStudent(cardId)
     if (!row) throw new HttpError(404, 'card_not_found', 'This card is not registered')
-    if (!row.card_active) throw new HttpError(403, 'card_blocked', `${row.name}'s card is blocked`)
+    if (!row.card_active) throw new HttpError(403, 'card_blocked', 'This card is blocked')
 
     const blocked = JSON.parse(row.blocked)
     const hit = [...new Set(items.filter((i) => blocked.includes(i.cat)).map((i) => i.name))]
