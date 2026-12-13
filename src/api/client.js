@@ -65,9 +65,6 @@ export const api = {
     async logout() {
       try { await request('/parent/logout', { method: 'POST', as: 'parent' }) } finally { clearToken('parent') }
     },
-    async setLimits(id, body) {
-      return (await request(`/parent/students/${id}/limits`, { method: 'PUT', body, as: 'parent' })).student
-    },
     async setCard(id, active) {
       return (await request(`/parent/students/${id}/card`, { method: 'PUT', body: { active }, as: 'parent' })).student
     },

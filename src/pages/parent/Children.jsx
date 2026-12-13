@@ -55,7 +55,7 @@ export default function Children() {
               </div>
 
               <div className="muted">
-                Spent today ₹{kid.spentToday} of ₹{kid.dailyLimit} · {kid.lastSpend}
+                Spent today ₹{kid.spentToday} · {kid.lastSpend}
               </div>
 
               <div className="kid-actions">

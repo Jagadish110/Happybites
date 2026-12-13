@@ -47,7 +47,7 @@ export default function NavLogins({ staff, onSignOut }) {
             <span className="nav-pop-ico parent"><UsersIcon /></span>
             <span>
               <strong>Parent login</strong>
-              <span className="muted">Wallet, top-up and limits</span>
+              <span className="muted">Wallet and top-up</span>
             </span>
           </Link>
 

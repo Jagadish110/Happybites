@@ -7,7 +7,6 @@ import CounterPage from './pages/CounterPage.jsx'
 import Children from './pages/parent/Children.jsx'
 import ChildDetail from './pages/parent/ChildDetail.jsx'
 import TopUp from './pages/parent/TopUp.jsx'
-import Limits from './pages/parent/Limits.jsx'
 import Activity from './pages/parent/Activity.jsx'
 import Dashboard from './pages/admin/Dashboard.jsx'
 import Items from './pages/admin/Items.jsx'
@@ -35,7 +34,6 @@ export default function App() {
             <Route path="activity" element={<Activity />} />
             <Route path=":id" element={<ChildDetail />} />
             <Route path=":id/topup" element={<TopUp />} />
-            <Route path=":id/limits" element={<Limits />} />
           </Route>
 
           <Route path="/admin" element={<AdminLayout />}>

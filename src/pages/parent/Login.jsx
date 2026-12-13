@@ -9,11 +9,10 @@ export default function Login({ onSignIn }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [demo, setDemo] = useState(false)
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    api.meta().then((m) => { setDemo(m.demo); setOpen(m.openAccess) }).catch(() => {})
+    api.meta().then((m) => setOpen(m.openAccess)).catch(() => {})
   }, [])
 
   const clean = code.trim().toUpperCase()
@@ -64,10 +63,7 @@ export default function Login({ onSignIn }) {
         </div>
 
         {open && (
-          <p className="auth-demo">Test mode: any code opens the portal. Real demo codes still open just their child.</p>
-        )}
-        {demo && (
-          <p className="auth-demo">Demo codes — <strong>KX7M2Q</strong> · <strong>PD4B9T</strong></p>
+          <p className="auth-demo">Test mode: any code opens the portal. A real card code opens just that card.</p>
         )}
       </form>
     </div>

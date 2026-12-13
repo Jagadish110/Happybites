@@ -1,7 +1,6 @@
 import { Link, useOutletContext, useParams } from 'react-router-dom'
-import { CATEGORIES } from '../../data/menu.js'
 import { api } from '../../api/client.js'
-import { ArrowDownLeftIcon, UtensilsIcon, WalletIcon, SlidersIcon, ShieldIcon, CardIcon } from '../../components/Icons.jsx'
+import { ArrowDownLeftIcon, UtensilsIcon, WalletIcon, ShieldIcon, CardIcon } from '../../components/Icons.jsx'
 
 export default function ChildDetail() {
   const { id } = useParams()
@@ -18,9 +17,6 @@ export default function ChildDetail() {
     }
   }
 
-  const left = Math.max(kid.dailyLimit - kid.spentToday, 0)
-  const pct = Math.min((kid.spentToday / kid.dailyLimit) * 100, 100)
-  const allowed = CATEGORIES.filter((c) => c.id !== 'all' && !kid.blocked.includes(c.id))
 
   return (
     <div className="page page-narrow">
@@ -52,10 +48,6 @@ export default function ChildDetail() {
           <WalletIcon width={16} height={16} />
           <span>Add money</span>
         </Link>
-        <Link className="btn ghost inline-btn" to={`/parent/${kid.id}/limits`}>
-          <SlidersIcon width={16} height={16} />
-          <span>Spending limits</span>
-        </Link>
         <button className="btn ghost danger inline-btn" onClick={toggleCard}>
           <ShieldIcon width={16} height={16} />
           <span>{kid.cardActive ? 'Block card' : 'Unblock card'}</span>
@@ -65,29 +57,8 @@ export default function ChildDetail() {
       <div className="panel">
         <div className="panel-head">
           <h2>Today&rsquo;s spending</h2>
-          <span className="pill green">₹{left} left of ₹{kid.dailyLimit}</span>
+          <span className="pill green">₹{kid.spentToday} spent today</span>
         </div>
-        <div className="meter">
-          <div className="meter-fill" style={{ width: `${pct}%` }} />
-        </div>
-        <div className="stat-row">
-          <div className="stat">
-            <span className="stat-k">Spent today</span>
-            <span className="stat-v">₹{kid.spentToday}</span>
-          </div>
-          <div className="stat">
-            <span className="stat-k">Daily limit</span>
-            <span className="stat-v">₹{kid.dailyLimit}</span>
-          </div>
-          <div className="stat">
-            <span className="stat-k">Per order cap</span>
-            <span className="stat-v">₹{kid.perOrderCap}</span>
-          </div>
-        </div>
-        <p className="muted" style={{ marginTop: 12 }}>
-          Can buy: {allowed.map((c) => c.name).join(', ')}
-          {kid.blocked.length > 0 && ` · blocked: ${kid.blocked.join(', ')}`}
-        </p>
       </div>
 
       <div className="panel">
