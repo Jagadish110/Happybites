@@ -3,7 +3,7 @@ import { db, tx } from './db.js'
 import { HttpError } from './http.js'
 
 const IST = 'Asia/Kolkata'
-const DAY_SQL = "date(created_at, '+330 minutes')"      // IST calendar day of a stored UTC time
+const DAY_SQL = "to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD')"   // IST calendar day of a stored time
 
 export const CATEGORY_IDS = ['tea', 'juices', 'snacks', 'bowls']
 
@@ -20,23 +20,27 @@ function dayLabel(d) {
 }
 
 // ---- reads ---------------------------------------------------------------
-export const getStudent = (id) => db.prepare('SELECT * FROM students WHERE id = ?').get(id)
+export const getStudent = (id, t = db) => t.one('SELECT * FROM students WHERE id = $1', [id])
 
-export function spentToday(studentId) {
-  return db.prepare(
-    `SELECT COALESCE(SUM(total_paise), 0) AS n FROM purchases WHERE student_id = ? AND ${DAY_SQL} = ?`
-  ).get(studentId, dayKey(new Date())).n
+export async function spentToday(studentId, t = db) {
+  const r = await t.one(
+    `SELECT COALESCE(SUM(total_paise), 0) AS n FROM purchases WHERE student_id = $1 AND ${DAY_SQL} = $2`,
+    [studentId, dayKey(new Date())]
+  )
+  return r.n
 }
 
 /** The shape the parent portal renders. Amounts leave the server as rupees. */
-export function studentView(row) {
-  const last = db.prepare(
-    'SELECT total_paise, created_at FROM purchases WHERE student_id = ? ORDER BY created_at DESC LIMIT 1'
-  ).get(row.id)
+export async function studentView(row) {
+  const last = await db.one(
+    'SELECT total_paise, created_at FROM purchases WHERE student_id = $1 ORDER BY created_at DESC LIMIT 1',
+    [row.id]
+  )
 
-  const transactions = db.prepare(
-    'SELECT * FROM wallet_ledger WHERE student_id = ? ORDER BY id DESC LIMIT 40'
-  ).all(row.id).map((l) => {
+  const transactions = (await db.all(
+    'SELECT * FROM wallet_ledger WHERE student_id = $1 ORDER BY id DESC LIMIT 40',
+    [row.id]
+  )).map((l) => {
     const when = new Date(l.created_at)
     const where = l.kind === 'purchase' ? l.counter || 'Counter'
       : l.ref.startsWith('pay_') ? 'Razorpay' : l.ref.startsWith('test_pay_') ? 'Test payment' : ''
@@ -56,7 +60,7 @@ export function studentView(row) {
     balance: row.balance_paise / 100,
     dailyLimit: row.daily_limit_paise / 100,
     perOrderCap: row.per_order_cap_paise / 100,
-    spentToday: spentToday(row.id) / 100,
+    spentToday: (await spentToday(row.id)) / 100,
     cardActive: !!row.card_active,
     blocked: JSON.parse(row.blocked),
     lastSpend: last
@@ -72,19 +76,22 @@ export function studentView(row) {
  * the (kind, ref) uniqueness plus the check below make the second call a no-op,
  * which is what lets the browser callback and Razorpay's webhook both fire.
  */
-export function creditTopup({ studentId, amountPaise, ref, note = 'Wallet top-up' }) {
-  return tx(() => {
-    const dup = db.prepare("SELECT id FROM wallet_ledger WHERE kind = 'topup' AND ref = ?").get(ref)
-    const row = getStudent(studentId)
+export function creditTopup({ studentId, amountPaise, ref, note = 'Wallet top-up', after }) {
+  return tx(async (t) => {
+    // Lock the student first: a second credit for the same payment waits here, then sees the first.
+    const row = await t.one('SELECT * FROM students WHERE id = $1 FOR UPDATE', [studentId])
     if (!row) throw new HttpError(404, 'card_not_found', 'No such student')
+    const dup = await t.one("SELECT id FROM wallet_ledger WHERE kind = 'topup' AND ref = $1", [ref])
     if (dup) return { applied: false, balancePaise: row.balance_paise }
 
     const balance = row.balance_paise + amountPaise
-    db.prepare('UPDATE students SET balance_paise = ? WHERE id = ?').run(balance, studentId)
-    db.prepare(
+    await t.run('UPDATE students SET balance_paise = $1 WHERE id = $2', [balance, studentId])
+    await t.run(
       `INSERT INTO wallet_ledger (student_id, kind, amount_paise, balance_after_paise, ref, note, created_at)
-       VALUES (?, 'topup', ?, ?, ?, ?, ?)`
-    ).run(studentId, amountPaise, balance, ref, note, new Date().toISOString())
+       VALUES ($1, 'topup', $2, $3, $4, $5, $6)`,
+      [studentId, amountPaise, balance, ref, note, new Date().toISOString()]
+    )
+    if (after) await after(t)
     return { applied: true, balancePaise: balance }
   })
 }
@@ -97,16 +104,20 @@ const summarise = (items) =>
  * set is checked here, on the server, inside the same transaction as the debit.
  */
 export function chargeStudent({ cardId, items, totalPaise, clientRef, staff }) {
-  const existing = db.prepare('SELECT * FROM purchases WHERE client_ref = ?').get(clientRef)
-  if (existing) {
-    if (existing.student_id !== cardId || existing.total_paise !== totalPaise) {
-      throw new HttpError(409, 'idempotency_conflict', 'That request id was already used for a different order')
-    }
-    return { purchaseId: existing.id, student: getStudent(existing.student_id), replayed: true }
-  }
+  return tx(async (t) => {
+    // Lock this student's row: two counters charging the same card queue up here,
+    // so the balance and daily-limit checks below always see the latest debit.
+    const row = await t.one('SELECT * FROM students WHERE id = $1 FOR UPDATE', [cardId])
 
-  return tx(() => {
-    const row = getStudent(cardId)
+    // A retried request (same id) returns the first result instead of charging twice.
+    const existing = await t.one('SELECT * FROM purchases WHERE client_ref = $1', [clientRef])
+    if (existing) {
+      if (existing.student_id !== cardId || existing.total_paise !== totalPaise) {
+        throw new HttpError(409, 'idempotency_conflict', 'That request id was already used for a different order')
+      }
+      return { purchaseId: existing.id, student: await getStudent(existing.student_id, t), replayed: true }
+    }
+
     if (!row) throw new HttpError(404, 'card_not_found', 'This card is not registered')
     if (!row.card_active) throw new HttpError(403, 'card_blocked', `${row.name}'s card is blocked`)
 
@@ -122,7 +133,7 @@ export function chargeStudent({ cardId, items, totalPaise, clientRef, staff }) {
     }
 
     if (row.daily_limit_paise > 0) {
-      const used = spentToday(row.id)
+      const used = await spentToday(row.id, t)
       if (used + totalPaise > row.daily_limit_paise) {
         throw new HttpError(403, 'over_daily_limit',
           `Daily limit of ₹${row.daily_limit_paise / 100} reached (₹${used / 100} spent today)`,
@@ -140,26 +151,29 @@ export function chargeStudent({ cardId, items, totalPaise, clientRef, staff }) {
     const purchaseId = `P${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`
     const balance = row.balance_paise - totalPaise
 
-    db.prepare('UPDATE students SET balance_paise = ? WHERE id = ?').run(balance, row.id)
-    db.prepare(
+    await t.run('UPDATE students SET balance_paise = $1 WHERE id = $2', [balance, row.id])
+    await t.run(
       `INSERT INTO purchases (id, client_ref, student_id, total_paise, items, staff_id, counter, created_at)
-       VALUES (?,?,?,?,?,?,?,?)`
-    ).run(purchaseId, clientRef, row.id, totalPaise, JSON.stringify(items), staff.id, staff.counter || '', now)
-    db.prepare(
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [purchaseId, clientRef, row.id, totalPaise, JSON.stringify(items), staff.id, staff.counter || '', now]
+    )
+    await t.run(
       `INSERT INTO wallet_ledger (student_id, kind, amount_paise, balance_after_paise, ref, note, counter, created_at)
-       VALUES (?, 'purchase', ?, ?, ?, ?, ?, ?)`
-    ).run(row.id, totalPaise, balance, purchaseId, summarise(items), staff.counter || '', now)
+       VALUES ($1, 'purchase', $2, $3, $4, $5, $6, $7)`,
+      [row.id, totalPaise, balance, purchaseId, summarise(items), staff.counter || '', now]
+    )
 
     return { purchaseId, student: { ...row, balance_paise: balance }, replayed: false }
   })
 }
 
-export function setLimits(studentId, { dailyLimit, perOrderCap, blocked }) {
-  db.prepare(
-    'UPDATE students SET daily_limit_paise = ?, per_order_cap_paise = ?, blocked = ? WHERE id = ?'
-  ).run(dailyLimit * 100, perOrderCap * 100, JSON.stringify(blocked), studentId)
+export async function setLimits(studentId, { dailyLimit, perOrderCap, blocked }) {
+  await db.run(
+    'UPDATE students SET daily_limit_paise = $1, per_order_cap_paise = $2, blocked = $3 WHERE id = $4',
+    [dailyLimit * 100, perOrderCap * 100, JSON.stringify(blocked), studentId]
+  )
 }
 
-export function setCardActive(studentId, active) {
-  db.prepare('UPDATE students SET card_active = ? WHERE id = ?').run(active ? 1 : 0, studentId)
+export async function setCardActive(studentId, active) {
+  await db.run('UPDATE students SET card_active = $1 WHERE id = $2', [active ? 1 : 0, studentId])
 }

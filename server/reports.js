@@ -2,7 +2,8 @@ import { db } from './db.js'
 import { config } from './config.js'
 import { dayKey } from './wallet.js'
 
-const DAY = "date(p.created_at, '+330 minutes')"
+const IST = "(p.created_at AT TIME ZONE 'Asia/Kolkata')"
+const DAY = `to_char(${IST}, 'YYYY-MM-DD')`
 const rupees = (paise) => Math.round(paise) / 100
 
 // ---- tiny IST calendar helpers (work on YYYY-MM-DD keys) ------------------
@@ -12,15 +13,15 @@ const addDays = (key, n) => toKey(new Date(toDate(key).getTime() + n * 86400000)
 const mondayOf = (key) => addDays(key, -((toDate(key).getUTCDay() + 6) % 7))
 const label = (key, opts) => new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', ...opts }).format(toDate(key))
 
-function bucketed(sql, params) {
-  return new Map(db.prepare(sql).all(...params).map((r) => [r.k, r.paise]))
+async function bucketed(sql, params) {
+  return new Map((await db.all(sql, params)).map((r) => [r.k, r.paise]))
 }
 
-function trends(today) {
+async function trends(today) {
   // last 7 days
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
-  const byDay = bucketed(
-    `SELECT ${DAY} AS k, SUM(total_paise) AS paise FROM purchases p WHERE ${DAY} >= ? GROUP BY k`,
+  const byDay = await bucketed(
+    `SELECT ${DAY} AS k, SUM(total_paise) AS paise FROM purchases p WHERE ${DAY} >= $1 GROUP BY k`,
     [days[0]]
   )
   const daily = days.map((k) => ({
@@ -32,9 +33,9 @@ function trends(today) {
   // last 6 weeks, Monday to Sunday
   const thisMonday = mondayOf(today)
   const mondays = Array.from({ length: 6 }, (_, i) => addDays(thisMonday, (i - 5) * 7))
-  const byWeek = bucketed(
-    `SELECT date(p.created_at, '+330 minutes', '-6 days', 'weekday 1') AS k, SUM(total_paise) AS paise
-     FROM purchases p WHERE ${DAY} >= ? GROUP BY k`,
+  const byWeek = await bucketed(
+    `SELECT to_char(date_trunc('week', ${IST}), 'YYYY-MM-DD') AS k, SUM(total_paise) AS paise
+     FROM purchases p WHERE ${DAY} >= $1 GROUP BY k`,
     [mondays[0]]
   )
   const weekly = mondays.map((k) => ({
@@ -49,9 +50,9 @@ function trends(today) {
     const d = new Date(Date.UTC(y, m - 1 - (5 - i), 1))
     return toKey(d).slice(0, 7)
   })
-  const byMonth = bucketed(
-    `SELECT strftime('%Y-%m', p.created_at, '+330 minutes') AS k, SUM(total_paise) AS paise
-     FROM purchases p WHERE ${DAY} >= ? GROUP BY k`,
+  const byMonth = await bucketed(
+    `SELECT to_char(${IST}, 'YYYY-MM') AS k, SUM(total_paise) AS paise
+     FROM purchases p WHERE ${DAY} >= $1 GROUP BY k`,
     [`${months[0]}-01`]
   )
   const monthly = months.map((k) => ({
@@ -92,48 +93,52 @@ function trends(today) {
   }
 }
 
-export function adminSummary() {
+export async function adminSummary() {
   const today = dayKey(new Date())
   const year = today.slice(0, 4)
 
-  const day = db.prepare(
-    `SELECT COUNT(*) AS orders, COALESCE(SUM(total_paise), 0) AS paise FROM purchases p WHERE ${DAY} = ?`
-  ).get(today)
+  const day = await db.one(
+    `SELECT COUNT(*) AS orders, COALESCE(SUM(total_paise), 0) AS paise FROM purchases p WHERE ${DAY} = $1`,
+    [today]
+  )
 
-  const itemsSold = db.prepare(
-    `SELECT COALESCE(SUM(json_extract(j.value, '$.qty')), 0) AS n
-     FROM purchases p, json_each(p.items) j WHERE ${DAY} = ?`
-  ).get(today).n
+  const itemsSold = (await db.one(
+    `SELECT COALESCE(SUM((j.value->>'qty')::int), 0) AS n
+     FROM purchases p, jsonb_array_elements(p.items) j WHERE ${DAY} = $1`,
+    [today]
+  )).n
 
-  const topSellers = db.prepare(
-    `SELECT json_extract(j.value, '$.id') AS item_id, json_extract(j.value, '$.name') AS item_name,
-            SUM(json_extract(j.value, '$.qty')) AS sold,
-            SUM(json_extract(j.value, '$.qty') * json_extract(j.value, '$.price')) AS revenue
-     FROM purchases p, json_each(p.items) j WHERE ${DAY} = ?
-     GROUP BY item_id, item_name ORDER BY sold DESC, item_name LIMIT 6`
-  ).all(today).map((r) => ({ id: r.item_id, name: r.item_name, sold: r.sold, revenue: r.revenue }))
+  const topSellers = (await db.all(
+    `SELECT j.value->>'id' AS item_id, j.value->>'name' AS item_name,
+            SUM((j.value->>'qty')::int) AS sold,
+            SUM((j.value->>'qty')::int * (j.value->>'price')::int) AS revenue
+     FROM purchases p, jsonb_array_elements(p.items) j WHERE ${DAY} = $1
+     GROUP BY item_id, item_name ORDER BY sold DESC, item_name LIMIT 6`,
+    [today]
+  )).map((r) => ({ id: r.item_id, name: r.item_name, sold: r.sold, revenue: r.revenue }))
 
-  const life = db.prepare(
+  const life = await db.one(
     `SELECT COUNT(*) AS orders, COALESCE(SUM(total_paise), 0) AS paise,
             COUNT(DISTINCT student_id) AS students, MIN(${DAY}) AS first FROM purchases p`
-  ).get()
-  const thisYear = db.prepare(
-    `SELECT COALESCE(SUM(total_paise), 0) AS paise FROM purchases p WHERE strftime('%Y', ${DAY}) = ?`
-  ).get(year).paise
-  const bestMonth = db.prepare(
-    `SELECT strftime('%Y-%m', ${DAY}) AS k, SUM(total_paise) AS paise FROM purchases p
+  )
+  const thisYear = (await db.one(
+    `SELECT COALESCE(SUM(total_paise), 0) AS paise FROM purchases p WHERE to_char(${IST}, 'YYYY') = $1`,
+    [year]
+  )).paise
+  const bestMonth = await db.one(
+    `SELECT to_char(${IST}, 'YYYY-MM') AS k, SUM(total_paise) AS paise FROM purchases p
      GROUP BY k ORDER BY paise DESC LIMIT 1`
-  ).get()
+  )
 
   // Where the money actually is. Top-ups are what Razorpay settles to the owner's
   // bank; "outstanding" is prepaid balance students have not spent yet.
-  const wallet = db.prepare(
+  const wallet = await db.one(
     `SELECT
        COALESCE((SELECT SUM(amount_paise) FROM wallet_ledger WHERE kind = 'topup' AND ref LIKE 'pay_%'), 0) AS collected,
        COALESCE((SELECT SUM(amount_paise) FROM wallet_ledger WHERE kind = 'topup' AND ref LIKE 'test_pay_%'), 0) AS test_credited,
        COALESCE((SELECT SUM(amount_paise) FROM wallet_ledger WHERE kind = 'purchase'), 0) AS spent,
        COALESCE((SELECT SUM(balance_paise) FROM students), 0) AS outstanding`
-  ).get()
+  )
 
   return {
     today: {
@@ -160,6 +165,6 @@ export function adminSummary() {
       spent: rupees(wallet.spent),
       outstanding: rupees(wallet.outstanding),
     },
-    trends: trends(today),
+    trends: await trends(today),
   }
 }
